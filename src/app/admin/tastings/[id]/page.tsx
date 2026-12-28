@@ -19,7 +19,7 @@ import {
   groupTastingCode,
 } from "@/domain/tasting";
 import { tastingStatusLabels } from "../../tasting-status";
-import { AddWineForm } from "./add-wine-form";
+import { AddWine } from "./add-wine";
 import { CopyJoinLinkButton } from "./copy-join-link-button";
 import { DeleteTastingButton } from "./delete-tasting-button";
 import { DeleteWineButton } from "./delete-wine-button";
@@ -168,7 +168,7 @@ async function TastingDetails({ params }: { params: Promise<{ id: string }> }) {
           </ol>
         )}
         {canEditWines(tasting.status) ? (
-          <AddWineForm tastingId={tasting.id} />
+          <AddWine tastingId={tasting.id} />
         ) : (
           <p className="mt-4">
             Viner kan bara läggas till, ändras och tas bort innan provningen

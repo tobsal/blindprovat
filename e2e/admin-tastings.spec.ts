@@ -14,6 +14,13 @@ function toast(page: Page, text: string | RegExp) {
   return page.getByRole("status").getByText(text);
 }
 
+async function openAddWineForm(page: Page) {
+  await page.getByRole("button", { name: "Lägg till vin" }).click();
+  const form = page.getByRole("form", { name: "Lägg till vin" });
+  await expect(form.getByLabel("Namn", { exact: true })).toBeFocused();
+  return form;
+}
+
 test("utloggad besökare skickas till inloggningen", async ({ page }) => {
   await page.goto("/admin");
   await expect(page).toHaveURL(/\/login/);
@@ -43,6 +50,12 @@ test("admin skapar en provning och ser den i listan", async ({
   ).toBeVisible();
   await expect(page.getByText("Status: Förbereds")).toBeVisible();
 
+  const addForm = page.getByRole("form", { name: "Lägg till vin" });
+  const addButton = page.getByRole("button", { name: "Lägg till vin" });
+  await expect(addButton).toHaveAttribute("aria-expanded", "false");
+  await expect(addForm).toHaveCount(0);
+  await openAddWineForm(page);
+  await expect(addButton).toHaveAttribute("aria-expanded", "true");
   await page.getByLabel("Namn", { exact: true }).fill("Barolo");
   await page.getByLabel("Producent (valfritt)").fill("Vietti");
   await page.getByLabel("Region (valfritt)").fill("Piemonte");
@@ -52,7 +65,7 @@ test("admin skapar en provning och ser den i listan", async ({
     .getByLabel("Artikelnummer på Systembolaget (valfritt)")
     .fill("2627 08");
   await page.getByLabel("Rött", { exact: true }).check();
-  await page.getByRole("button", { name: "Lägg till vin" }).click();
+  await page.getByRole("button", { name: "Spara" }).click();
   await expect(toast(page, "Vin 1 är tillagt.")).toBeVisible();
   await expect(page.getByRole("listitem")).toContainText(
     "Vin 1 – Barolo, Piemonte, Italien, 2019",
@@ -60,12 +73,13 @@ test("admin skapar en provning och ser den i listan", async ({
   await expect(
     page.getByRole("link", { name: "Hitta vinet på Systembolaget" }),
   ).toHaveAttribute("href", "https://www.systembolaget.se/sortiment/?q=262708");
-  await expect(page.getByLabel("Namn", { exact: true })).toBeFocused();
-  await expect(page.getByLabel("Namn", { exact: true })).toHaveValue("");
+  await expect(addForm).toHaveCount(0);
+  await expect(addButton).toBeFocused();
 
+  await openAddWineForm(page);
   await page.getByLabel("Namn", { exact: true }).fill("Chianti");
   await page.getByLabel("Rött", { exact: true }).check();
-  await page.getByRole("button", { name: "Lägg till vin" }).click();
+  await page.getByRole("button", { name: "Spara" }).click();
   await expect(page.getByRole("listitem")).toContainText([
     "Vin 1 – Barolo, Piemonte, Italien, 2019",
     "Vin 2 – Chianti, Årgångslöst",
@@ -103,6 +117,32 @@ test("tomt namn ger ett fel vid fältet", async ({ context, page }) => {
   );
 });
 
+test("formuläret för nytt vin stängs med Avbryt och Esc utan att spara", async ({
+  context,
+  page,
+}) => {
+  await logInAsAdmin(context, owners.createOwnerId());
+  await page.goto("/admin/tastings/new");
+  await page.getByLabel("Namn på provningen").fill("Ångra vin");
+  await page.getByRole("button", { name: "Skapa provning" }).click();
+
+  const addButton = page.getByRole("button", { name: "Lägg till vin" });
+  const addForm = await openAddWineForm(page);
+  const nameField = addForm.getByLabel("Namn", { exact: true });
+  await nameField.fill("Barolo");
+  await addForm.getByRole("button", { name: "Avbryt" }).click();
+  await expect(addForm).toHaveCount(0);
+  await expect(addButton).toBeFocused();
+
+  await openAddWineForm(page);
+  await expect(nameField).toHaveValue("");
+  await nameField.fill("Chianti");
+  await page.keyboard.press("Escape");
+  await expect(addForm).toHaveCount(0);
+  await expect(addButton).toBeFocused();
+  await expect(page.getByText("Inga viner tillagda än.")).toBeVisible();
+});
+
 test("ogiltig årgång ger fel och behåller det som skrivits", async ({
   context,
   page,
@@ -112,10 +152,11 @@ test("ogiltig årgång ger fel och behåller det som skrivits", async ({
   await page.getByLabel("Namn på provningen").fill("Felprovning");
   await page.getByRole("button", { name: "Skapa provning" }).click();
 
+  await openAddWineForm(page);
   await page.getByLabel("Namn", { exact: true }).fill("Barolo");
   await page.getByLabel("Årgång (valfritt)").fill("1899");
   await page.getByLabel("Rött", { exact: true }).check();
-  await page.getByRole("button", { name: "Lägg till vin" }).click();
+  await page.getByRole("button", { name: "Spara" }).click();
 
   const vintageField = page.getByLabel("Årgång (valfritt)");
   await expect(vintageField).toBeFocused();
@@ -133,8 +174,9 @@ test("vin utan vintyp ger ett fel vid vintypen", async ({ context, page }) => {
   await page.getByLabel("Namn på provningen").fill("Vintypsprovning");
   await page.getByRole("button", { name: "Skapa provning" }).click();
 
+  await openAddWineForm(page);
   await page.getByLabel("Namn", { exact: true }).fill("Barolo");
-  await page.getByRole("button", { name: "Lägg till vin" }).click();
+  await page.getByRole("button", { name: "Spara" }).click();
 
   await expect(
     page.getByRole("group", { name: "Vintyp" }),
@@ -153,11 +195,12 @@ test("utan uppkoppling finns inmatningen kvar och går att skicka igen", async (
   await page.getByLabel("Namn på provningen").fill("Offlineprovning");
   await page.getByRole("button", { name: "Skapa provning" }).click();
 
+  await openAddWineForm(page);
   await page.getByLabel("Namn", { exact: true }).fill("Barolo");
   await page.getByLabel("Producent (valfritt)").fill("Vietti");
   await context.setOffline(true);
   await page.getByLabel("Rött", { exact: true }).check();
-  await page.getByRole("button", { name: "Lägg till vin" }).click();
+  await page.getByRole("button", { name: "Spara" }).click();
 
   await expect(
     page.getByRole("alert").filter({ hasText: "Ingen uppkoppling" }),
@@ -167,7 +210,7 @@ test("utan uppkoppling finns inmatningen kvar och går att skicka igen", async (
 
   await expect(page.getByLabel("Rött", { exact: true })).toBeChecked();
   await context.setOffline(false);
-  await page.getByRole("button", { name: "Lägg till vin" }).click();
+  await page.getByRole("button", { name: "Spara" }).click();
   await expect(toast(page, "Vin 1 är tillagt.")).toBeVisible();
 });
 
@@ -179,11 +222,11 @@ test("admin ändrar och tar bort viner innan provningen startar", async ({
   await page.goto("/admin/tastings/new");
   await page.getByLabel("Namn på provningen").fill("Ändra och ta bort");
   await page.getByRole("button", { name: "Skapa provning" }).click();
-  const addForm = page.getByRole("form", { name: "Lägg till vin" });
   for (const name of ["Barolo", "Chianti", "Rioja"]) {
+    const addForm = await openAddWineForm(page);
     await addForm.getByLabel("Namn", { exact: true }).fill(name);
     await addForm.getByLabel("Rött", { exact: true }).check();
-    await addForm.getByRole("button", { name: "Lägg till vin" }).click();
+    await addForm.getByRole("button", { name: "Spara" }).click();
     await expect(page.getByRole("listitem").getByText(name)).toBeVisible();
   }
 
@@ -260,7 +303,7 @@ test("admin fyller i Systembolagets smakklockor och ser dem i resultatet", async
   await page.getByLabel("Namn på provningen").fill("Facit");
   await page.getByRole("button", { name: "Skapa provning" }).click();
 
-  const addForm = page.getByRole("form", { name: "Lägg till vin" });
+  const addForm = await openAddWineForm(page);
   const clocks = addForm.getByRole("group", {
     name: "Smakklockor enligt Systembolaget",
   });
@@ -277,17 +320,16 @@ test("admin fyller i Systembolagets smakklockor och ser dem i resultatet", async
   const body = clocks.getByLabel("Fyllighet (valfritt)");
   await body.fill("13");
   await clocks.getByLabel("Strävhet (valfritt)").fill("11");
-  await addForm.getByRole("button", { name: "Lägg till vin" }).click();
+  await addForm.getByRole("button", { name: "Spara" }).click();
   await expect(body).toBeFocused();
   await expect(body).toHaveValue("13");
   await expect(body).toHaveAccessibleDescription(
     /Fel: Välj ett värde mellan 1 och 12 eller lämna tomt/,
   );
   await body.fill("10");
-  await addForm.getByRole("button", { name: "Lägg till vin" }).click();
+  await addForm.getByRole("button", { name: "Spara" }).click();
   await expect(toast(page, "Vin 1 är tillagt.")).toBeVisible();
-  // Formuläret är tomt igen, så ingen vintyp är vald.
-  await expect(clocks).toHaveCount(0);
+  await expect(addForm).toHaveCount(0);
 
   await page.getByRole("button", { name: "Ändra Vin 1" }).click();
   const editForm = page.getByRole("form", { name: "Ändra Vin 1" });
@@ -353,9 +395,10 @@ test("admin startar och avslutar provningen", async ({ context, page }) => {
     "Lägg till minst ett vin innan du startar.",
   );
 
+  await openAddWineForm(page);
   await page.getByLabel("Namn", { exact: true }).fill("Barolo");
   await page.getByLabel("Rött", { exact: true }).check();
-  await page.getByRole("button", { name: "Lägg till vin" }).click();
+  await page.getByRole("button", { name: "Spara" }).click();
   await expect(page.getByRole("listitem")).toHaveCount(1);
 
   await start.click();
@@ -395,9 +438,10 @@ test("admin öppnar och stänger viner och deltagaren ser det utan omladdning", 
   await page.getByLabel("Namn på provningen").fill("Öppna och stäng");
   await page.getByRole("button", { name: "Skapa provning" }).click();
   for (const name of ["Barolo", "Chianti"]) {
+    await openAddWineForm(page);
     await page.getByLabel("Namn", { exact: true }).fill(name);
     await page.getByLabel("Rött", { exact: true }).check();
-    await page.getByRole("button", { name: "Lägg till vin" }).click();
+    await page.getByRole("button", { name: "Spara" }).click();
     await expect(page.getByRole("listitem").getByText(name)).toBeVisible();
   }
   // Koden skrivs in som den visas, med bindestreck.
@@ -447,9 +491,10 @@ test("bekräftelser visas inte igen när admin kommer tillbaka till provningen",
   await page.goto("/admin/tastings/new");
   await page.getByLabel("Namn på provningen").fill("Tillbaka igen");
   await page.getByRole("button", { name: "Skapa provning" }).click();
+  await openAddWineForm(page);
   await page.getByLabel("Namn", { exact: true }).fill("Barolo");
   await page.getByLabel("Rött", { exact: true }).check();
-  await page.getByRole("button", { name: "Lägg till vin" }).click();
+  await page.getByRole("button", { name: "Spara" }).click();
   await expect(toast(page, "Vin 1 är tillagt.")).toBeVisible();
   await page.getByRole("button", { name: "Starta provningen" }).click();
   await page.getByRole("button", { name: "Öppna Vin 1" }).click();
@@ -474,11 +519,13 @@ test("fokus flyttas inte när admin kommer tillbaka till provningen", async ({
   await page.goto("/admin/tastings/new");
   await page.getByLabel("Namn på provningen").fill("Fokus kvar");
   await page.getByRole("button", { name: "Skapa provning" }).click();
+  await openAddWineForm(page);
   await page.getByLabel("Namn", { exact: true }).fill("Barolo");
   await page.getByLabel("Rött", { exact: true }).check();
-  await page.getByRole("button", { name: "Lägg till vin" }).click();
+  await page.getByRole("button", { name: "Spara" }).click();
   await expect(toast(page, "Vin 1 är tillagt.")).toBeVisible();
   const focusedInput = page.locator("input:focus");
+  await openAddWineForm(page);
   await expect(focusedInput).toHaveCount(1);
 
   async function leaveAndReturn() {
@@ -492,6 +539,9 @@ test("fokus flyttas inte när admin kommer tillbaka till provningen", async ({
   }
 
   await leaveAndReturn();
+  await expect(
+    page.getByRole("button", { name: "Lägg till vin" }),
+  ).toHaveAttribute("aria-expanded", "true");
   await expect(focusedInput).toHaveCount(0);
 
   // Ändringsformuläret får fokus när det öppnas, men inte en gång till.

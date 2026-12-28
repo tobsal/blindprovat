@@ -79,6 +79,7 @@ test("deltagare som går med syns medan provningen förbereds, och inmatningen f
     page.getByText("Ingen deltagare har gått med än."),
   ).toBeVisible();
 
+  await page.getByRole("button", { name: "Lägg till vin" }).click();
   await page.getByLabel("Namn", { exact: true }).fill("Halvskrivet vin");
   unwrap(
     await joinTasting({ code: tasting.code, displayName: "Lisa" }),

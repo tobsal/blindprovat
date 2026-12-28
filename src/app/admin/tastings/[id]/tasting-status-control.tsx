@@ -22,33 +22,38 @@ export function TastingStatusControl({
   status: TastingStatus;
   wineCount: number;
 }) {
+  const showToast = useToast();
   const [startState, startAction, isStarting] = useActionState(
-    keepInputOnFailure(startTastingAction.bind(null, tastingId), []),
+    keepInputOnFailure(async () => {
+      const result = await startTastingAction(tastingId);
+      if (result.message) showToast(result.message);
+      return result;
+    }, []),
     initialState,
   );
   const [revealState, revealAction, isRevealing] = useActionState(
-    keepInputOnFailure(revealTastingAction.bind(null, tastingId), []),
+    keepInputOnFailure(async () => {
+      const result = await revealTastingAction(tastingId);
+      if (result.message) showToast(result.message);
+      return result;
+    }, []),
     initialState,
   );
   const [isConfirming, setIsConfirming] = useState(false);
   const revealButton = useRef<HTMLButtonElement>(null);
   const confirmText = useRef<HTMLParagraphElement>(null);
-  const showToast = useToast();
 
   // Efter start försvinner startknappen, så fokus flyttas till nästa steg.
   useEffect(() => {
-    if (!startState.message) return;
-    showToast(startState.message);
-    revealButton.current?.focus();
-  }, [startState, showToast]);
+    if (startState.message) revealButton.current?.focus();
+  }, [startState]);
 
   // Efter avslut försvinner knapparna, så fokus flyttas till resultatet
   // (results-heading i page.tsx), som renderas i samma uppdatering.
   useEffect(() => {
     if (!revealState.message) return;
-    showToast(revealState.message);
     document.getElementById("results-heading")?.focus();
-  }, [revealState, showToast]);
+  }, [revealState]);
 
   useEffect(() => {
     if (isConfirming) confirmText.current?.focus();

@@ -174,6 +174,35 @@ test("en sparning bekräftas med en toast överst som går att stänga", async (
   await expect(toasts).toHaveCount(0, { timeout: 10_000 });
 });
 
+test("bekräftelsen visas inte igen när deltagaren kommer tillbaka till vinet", async ({
+  context,
+  page,
+}) => {
+  const { tasting } = await createLiveTasting(owners);
+  await joinWithCookie(context, tasting.code, "Lisa");
+  await page.goto("/tasting/wines/1");
+
+  const save = page.getByRole("button", { name: "Spara betyg" });
+  const toasts = page.getByRole("status").getByText("Betyget är sparat.");
+  await page.getByRole("button", { name: "7 av 10" }).click();
+  await save.click();
+  await expect(toasts).toHaveCount(1);
+  await page.getByRole("button", { name: "Stäng meddelandet" }).click();
+  await expect(toasts).toHaveCount(0);
+
+  await page.getByRole("link", { name: "Tillbaka till alla viner" }).click();
+  await page.getByRole("link", { name: /Vin 1/ }).first().click();
+
+  // Vänta in den nya sparningen, annars kan en gammal bekräftelse förväxlas
+  // med den nya. Hade den gamla visats igen skulle det nu finnas två.
+  const unsaved = page.getByText("Ändringar inte sparade");
+  await page.getByRole("button", { name: "8 av 10" }).click();
+  await expect(unsaved).toBeVisible();
+  await save.click();
+  await expect(unsaved).toHaveCount(0);
+  await expect(toasts).toHaveCount(1);
+});
+
 test("betyg utan poäng ger ett fel vid poängen och behåller texten", async ({
   context,
   page,

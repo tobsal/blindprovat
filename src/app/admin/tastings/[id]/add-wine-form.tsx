@@ -16,17 +16,17 @@ import {
 const initialState: FormState<WineField> = {};
 
 export function AddWineForm({ tastingId }: { tastingId: string }) {
+  const showToast = useToast();
   const [state, formAction, isPending] = useActionState(
-    keepInputOnFailure(addWineAction.bind(null, tastingId), wineFieldOrder),
+    keepInputOnFailure(async (previous, formData) => {
+      const result = await addWineAction(tastingId, previous, formData);
+      if (result.message) showToast(result.message);
+      return result;
+    }, wineFieldOrder),
     initialState,
   );
   const inputs = useRef<WineInputs>({});
   const hasFieldErrors = Object.keys(state.fieldErrors ?? {}).length > 0;
-  const showToast = useToast();
-
-  useEffect(() => {
-    if (state.message) showToast(state.message);
-  }, [state, showToast]);
 
   // Vid fel hamnar fokus på första felaktiga fältet, efter ett tillagt vin
   // på namnfältet så att nästa vin kan skrivas in direkt.

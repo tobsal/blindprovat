@@ -7,6 +7,7 @@ import {
   canRateWines,
   canRevealWineDetails,
   canShowResults,
+  canChangeScoreVisibility,
   formatTastingCode,
   nextTastingStatus,
   TASTING_CODE_ALPHABET,
@@ -101,5 +102,13 @@ describe("formatTastingCode", () => {
 
   it("kräver tillräckligt med slump", () => {
     expect(() => formatTastingCode(new Uint8Array(3))).toThrow();
+  });
+});
+
+describe("canChangeScoreVisibility", () => {
+  it("tillåter ändring fram till avslöjandet", () => {
+    expect(canChangeScoreVisibility("draft")).toBe(true);
+    expect(canChangeScoreVisibility("live")).toBe(true);
+    expect(canChangeScoreVisibility("revealed")).toBe(false);
   });
 });

@@ -1,0 +1,1 @@
+ALTER TABLE "tastings" ADD COLUMN "show_individual_scores" boolean DEFAULT false NOT NULL;

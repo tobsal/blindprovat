@@ -62,27 +62,40 @@ describe("buildResultsView", () => {
     });
   });
 
-  it("kopplar rätt smeknamn till placeringen och lägger ojämförda sist", () => {
-    const view = buildResultsView({ wines, participants, ratings });
-    const byName = Object.fromEntries(
-      view.participants.map((p) => [p.displayName, p.rank]),
-    );
-    // Lisa och Kim avviker lika mycket från snittet och delar plats.
-    expect(byName).toEqual({ Kim: 1, Lisa: 1, Åsa: null });
-    expect(view.participants[2]).toMatchObject({
-      displayName: "Åsa",
-      meanDeviation: null,
-      comparedWineCount: 0,
+  it("listar deltagarna i bokstavsordning med poäng per blindnummer", () => {
+    const view = buildResultsView({
+      wines,
+      participants,
+      ratings: [...ratings].reverse(),
     });
+    expect(view.participants).toEqual([
+      {
+        displayName: "Kim",
+        isSelf: false,
+        scores: [
+          { blindNumber: 1, score: 6 },
+          { blindNumber: 2, score: 9 },
+        ],
+      },
+      {
+        displayName: "Lisa",
+        isSelf: false,
+        scores: [
+          { blindNumber: 1, score: 4 },
+          { blindNumber: 2, score: 9 },
+        ],
+      },
+      { displayName: "Åsa", isSelf: false, scores: [] },
+    ]);
   });
 
   it("visar inget eget betyg för admin", () => {
     const view = buildResultsView({ wines, participants, ratings });
     expect(view.wines.every((wine) => wine.ownScore === null)).toBe(true);
-    expect(view.participants.every((p) => !p.isSelf)).toBe(true);
+    expect(view.participants?.every((p) => !p.isSelf)).toBe(true);
   });
 
-  it("markerar tittaren och visar bara tittarens egna betyg", () => {
+  it("markerar tittaren och kopplar tittarens egna betyg till vinerna", () => {
     const view = buildResultsView({
       wines,
       participants,
@@ -96,11 +109,27 @@ describe("buildResultsView", () => {
       ["Ett", 4],
       ["Tre", null],
     ]);
-    expect(view.participants.filter((p) => p.isSelf)).toHaveLength(1);
-    expect(view.participants.find((p) => p.isSelf)?.displayName).toBe("Lisa");
+    expect(view.participants?.filter((p) => p.isSelf)).toHaveLength(1);
+    expect(view.participants?.find((p) => p.isSelf)?.displayName).toBe("Lisa");
   });
 
-  it("läcker inga deltagar-id:n eller enskilda poäng", () => {
+  it("utelämnar deltagarlistan men behåller snitt och eget betyg", () => {
+    const view = buildResultsView({
+      wines,
+      participants: null,
+      ratings,
+      ownParticipantId: "p1",
+    });
+    expect(view.participants).toBeNull();
+    expect(view.showOwnScore).toBe(true);
+    expect(view.wines[0]).toMatchObject({
+      ownScore: 9,
+      rating: { average: 9 },
+    });
+    expect(JSON.stringify(view)).not.toMatch(/Kim|Lisa/);
+  });
+
+  it("läcker inga deltagar-id:n", () => {
     const json = JSON.stringify(
       buildResultsView({ wines, participants, ratings }),
     );
@@ -111,6 +140,6 @@ describe("buildResultsView", () => {
   it("hanterar en provning utan betyg", () => {
     const view = buildResultsView({ wines, participants, ratings: [] });
     expect(view.wines.every((wine) => wine.rating === null)).toBe(true);
-    expect(view.participants.every((p) => p.rank === null)).toBe(true);
+    expect(view.participants?.every((p) => p.scores.length === 0)).toBe(true);
   });
 });

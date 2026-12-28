@@ -51,6 +51,8 @@ export const tastings = pgTable(
     name: varchar({ length: TASTING_NAME_MAX }).notNull(),
     code: text().notNull(),
     status: tastingStatus().notNull().default("draft"),
+    // Om deltagarna får se varandras poäng efter avslöjandet.
+    showIndividualScores: boolean().notNull().default(false),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [

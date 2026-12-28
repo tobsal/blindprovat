@@ -11,6 +11,7 @@ import {
   type AdminWine,
 } from "@/api/admin-tastings";
 import {
+  canChangeScoreVisibility,
   canEditWines,
   canJoinTasting,
   canOpenWines,
@@ -22,6 +23,7 @@ import { CopyJoinLinkButton } from "./copy-join-link-button";
 import { DeleteTastingButton } from "./delete-tasting-button";
 import { DeleteWineButton } from "./delete-wine-button";
 import { EditWine } from "./edit-wine";
+import { ScoreVisibilityToggle } from "./score-visibility-toggle";
 import {
   Participants,
   TastingProgressProvider,
@@ -61,6 +63,18 @@ async function TastingDetails({ params }: { params: Promise<{ id: string }> }) {
         status={tasting.status}
         wineCount={tasting.wines.length}
       />
+      {canChangeScoreVisibility(tasting.status) ? (
+        <ScoreVisibilityToggle
+          tastingId={tasting.id}
+          show={tasting.showIndividualScores}
+        />
+      ) : (
+        <p className="mt-2">
+          {tasting.showIndividualScores
+            ? "Deltagarna ser allas poäng."
+            : "Deltagarna ser bara sina egna poäng."}
+        </p>
+      )}
 
       {results && (
         <section aria-labelledby="results-heading" className="mt-6">

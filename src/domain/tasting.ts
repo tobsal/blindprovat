@@ -52,6 +52,12 @@ export function canShowResults(status: TastingStatus): boolean {
   return status === "revealed";
 }
 
+// Om deltagarna ska få se varandras poäng går att ändra fram till
+// avslöjandet, så att det som visats inte byts i efterhand.
+export function canChangeScoreVisibility(status: TastingStatus): boolean {
+  return status !== "revealed";
+}
+
 // 32 tecken utan de lättförväxlade 0, O, 1 och I. Med 10 tecken blir det
 // 50 bitar slump, vilket inte går att gissa fram.
 export const TASTING_CODE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";

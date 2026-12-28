@@ -26,22 +26,6 @@ export type WineResult = {
   rating: WineRating | null;
 };
 
-export type ParticipantResult = {
-  participantId: string;
-  rank: number;
-  // Lägre värde betyder närmare gruppen.
-  meanDeviation: number;
-  comparedWineCount: number;
-};
-
-export type TastingResults = {
-  wines: WineResult[];
-  participants: ParticipantResult[];
-};
-
-// Med bara ett betyg skulle deltagaren jämföras med sig själv.
-const MIN_RATINGS_FOR_COMPARISON = 2;
-
 // Snitt räknas i flyttal, så lika värden kan skilja sig i sista decimalen.
 const TIE_TOLERANCE = 1e-9;
 
@@ -111,49 +95,11 @@ function rankWines(
   ];
 }
 
-function rankParticipantsByCloseness(
-  ratings: readonly ScoredRating[],
-  wines: readonly WineResult[],
-): ParticipantResult[] {
-  const comparableAverages = new Map(
-    wines.flatMap(({ wineId, rating }) =>
-      rating && rating.count >= MIN_RATINGS_FOR_COMPARISON
-        ? [[wineId, rating.average] as const]
-        : [],
-    ),
-  );
-
-  const deviationsByParticipant = new Map<string, number[]>();
-  for (const rating of ratings) {
-    const average = comparableAverages.get(rating.wineId);
-    if (average === undefined) continue;
-    const deviations = deviationsByParticipant.get(rating.participantId) ?? [];
-    deviations.push(Math.abs(rating.score - average));
-    deviationsByParticipant.set(rating.participantId, deviations);
-  }
-
-  const participants = [...deviationsByParticipant]
-    .map(([participantId, deviations]) => ({
-      participantId,
-      meanDeviation: mean(deviations),
-      comparedWineCount: deviations.length,
-    }))
-    .sort((a, b) => a.meanDeviation - b.meanDeviation);
-  const ranks = competitionRanks(
-    participants.map((participant) => participant.meanDeviation),
-  );
-  return participants.map((participant, index) => ({
-    ...participant,
-    rank: ranks[index],
-  }));
-}
-
 export function calculateResults(
   wineIds: readonly string[],
   ratings: readonly ScoredRating[],
-): TastingResults {
-  const wines = rankWines(wineIds, groupScoresByWine(wineIds, ratings));
-  return { wines, participants: rankParticipantsByCloseness(ratings, wines) };
+): WineResult[] {
+  return rankWines(wineIds, groupScoresByWine(wineIds, ratings));
 }
 
 // Snitt per smakklocka och vin. Betyg där klockan inte är angiven räknas

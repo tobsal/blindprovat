@@ -377,6 +377,43 @@ test("bekräftelser visas inte igen när admin kommer tillbaka till provningen",
   await expect(toasts).toHaveCount(1);
 });
 
+test("fokus flyttas inte när admin kommer tillbaka till provningen", async ({
+  context,
+  page,
+}) => {
+  await logInAsAdmin(context, owners.createOwnerId());
+  await page.goto("/admin/tastings/new");
+  await page.getByLabel("Namn på provningen").fill("Fokus kvar");
+  await page.getByRole("button", { name: "Skapa provning" }).click();
+  await page.getByLabel("Namn", { exact: true }).fill("Barolo");
+  await page.getByLabel("Rött", { exact: true }).check();
+  await page.getByRole("button", { name: "Lägg till vin" }).click();
+  await expect(toast(page, "Vin 1 är tillagt.")).toBeVisible();
+  const focusedInput = page.locator("input:focus");
+  await expect(focusedInput).toHaveCount(1);
+
+  async function leaveAndReturn() {
+    await page.getByRole("link", { name: "Till dina provningar" }).click();
+    await page.getByRole("link", { name: /Fokus kvar/ }).click();
+    await expect(
+      page.getByRole("heading", { name: "Fokus kvar" }),
+    ).toBeVisible();
+    // Vänta så att en felaktig fokusflytt hade hunnit ske.
+    await page.waitForTimeout(500);
+  }
+
+  await leaveAndReturn();
+  await expect(focusedInput).toHaveCount(0);
+
+  // Ändringsformuläret får fokus när det öppnas, men inte en gång till.
+  const edit = page.getByRole("button", { name: "Ändra Vin 1" });
+  await edit.click();
+  await expect(focusedInput).toHaveValue("Barolo");
+  await leaveAndReturn();
+  await expect(edit).toHaveAttribute("aria-expanded", "true");
+  await expect(focusedInput).toHaveCount(0);
+});
+
 test("admin tar bort en provning efter bekräftelse", async ({
   context,
   page,

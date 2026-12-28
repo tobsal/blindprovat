@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useMemo, useRef, useState } from "react";
+import { useActionState, useMemo, useRef, useState } from "react";
 import type { FormState } from "@/api/form-state";
 import { saveRatingAction, type RatingField } from "@/api/participant-actions";
 import { FormError } from "@/app/_components/form-error";
@@ -9,6 +9,7 @@ import { tasteClockLabels } from "@/app/_components/taste-clock-labels";
 import { TextArea } from "@/app/_components/text-area";
 import { TextField } from "@/app/_components/text-field";
 import { useToast } from "@/app/_components/toast";
+import { useFocusOnChange } from "@/app/_components/use-focus-on-change";
 import {
   hasUnsavedRatingChanges,
   keepTasteClocksForWineType,
@@ -256,8 +257,7 @@ export function RatingForm({
   const noteInput = useRef<HTMLTextAreaElement>(null);
 
   // Vid fel hamnar fokus på första felaktiga fältet.
-  useEffect(() => {
-    if (state === initialState) return;
+  useFocusOnChange(state, () => {
     const invalidClock = visibleClocks.find(
       (clock) => state.fieldErrors?.[clock],
     );
@@ -265,7 +265,7 @@ export function RatingForm({
     else if (invalidClock) firstClockButtons.current[invalidClock]?.focus();
     else if (state.fieldErrors?.guess) guessInput.current?.focus();
     else if (state.fieldErrors?.note) noteInput.current?.focus();
-  }, [state, visibleClocks]);
+  });
 
   function toggleTag(tag: RatingTag) {
     setTags((current) =>

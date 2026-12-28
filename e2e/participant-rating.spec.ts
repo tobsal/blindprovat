@@ -221,6 +221,30 @@ test("betyg utan poäng ger ett fel vid poängen och behåller texten", async ({
   );
 });
 
+test("fokus flyttas inte till ett gammalt fel när deltagaren kommer tillbaka till vinet", async ({
+  context,
+  page,
+}) => {
+  const { tasting } = await createLiveTasting(owners);
+  await joinWithCookie(context, tasting.code, "Lisa");
+  await page.goto("/tasting/wines/1");
+  const firstScore = page.getByRole("button", { name: "1 av 10" });
+  await page.getByRole("button", { name: "Spara betyg" }).click();
+  await expect(firstScore).toBeFocused();
+
+  await page.getByRole("link", { name: "Tillbaka till alla viner" }).click();
+  await page.getByRole("link", { name: "Betygsätt vin 1" }).click();
+
+  // Felet ligger kvar. Vänta så att en felaktig fokusflytt hade hunnit ske.
+  await expect(page.getByText("Välj ett betyg mellan 1 och 10")).toBeVisible();
+  await page.waitForTimeout(500);
+  await expect(firstScore).not.toBeFocused();
+
+  // Ett nytt försök flyttar fokus igen.
+  await page.getByRole("button", { name: "Spara betyg" }).click();
+  await expect(firstScore).toBeFocused();
+});
+
 test("ett vin som stängs medan deltagaren skriver låser formuläret men behåller texten", async ({
   context,
   page,

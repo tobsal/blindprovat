@@ -106,20 +106,11 @@ E2E-testerna kräver `DATABASE_URL` och `AUTH_SECRET` i `.env.local` och en migr
 npx playwright install chromium
 ```
 
-## Anslutningssträng till databasen i PowerShell
+## Anslutningssträng till databasen
 
-De flesta kommandon läser `DATABASE_URL` från `.env.local` själva:
+`npm run dev`, `npm run build`, `npm run db:generate`, `npm run db:migrate`, `npm run test:db` och `npm run test:e2e` läser `DATABASE_URL` från `.env.local`.
 
-| Kommando                                    | Läser `.env.local` |
-| ------------------------------------------- | ------------------ |
-| `npm run dev`, `npm run build`              | Ja                 |
-| `npm run db:generate`, `npm run db:migrate` | Ja                 |
-| `npm run test:e2e`                          | Ja                 |
-| `npm run test:db`                           | **Nej**            |
-
-Innan du kör `npm run test:db` måste du därför sätta `DATABASE_URL` i terminalen. Annars stoppar testerna med felet `DATABASE_URL saknas. Se .env.example.`
-
-### Sätt variabeln för terminalfönstret
+En variabel som redan är satt i terminalen går före värdet i filen. Så här kör du ett kommando mot en annan databas i PowerShell:
 
 ```powershell
 $env:DATABASE_URL = 'postgres://postgres:postgres@localhost:5432/blindprovat'
@@ -127,16 +118,7 @@ npm run test:db
 ```
 
 - Använd enkla citattecken. Inom dubbla citattecken tolkar PowerShell `$` som en variabel, och lösenord i anslutningssträngar från Neon kan innehålla `$`.
-- Variabeln gäller bara i det fönstret och försvinner när du stänger det. I ett nytt fönster måste du sätta den igen.
-- Kontrollera vilken databas som är satt med `$env:DATABASE_URL`, och ta bort variabeln med `Remove-Item Env:DATABASE_URL`.
-
-### Hämta variabeln från .env.local
-
-Om du inte vill skriva in anslutningssträngen en gång till kan du låta Node läsa `.env.local` för en enda körning:
-
-```powershell
-node --env-file=.env.local node_modules/vitest/vitest.mjs run --config vitest.db.config.mts
-```
+- Variabeln gäller bara i det fönstret. Ta bort den med `Remove-Item Env:DATABASE_URL`.
 
 ### Vilken databas testerna körs mot
 

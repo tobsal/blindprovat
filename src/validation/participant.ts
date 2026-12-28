@@ -6,10 +6,10 @@ import {
 import { TASTING_CODE_ALPHABET, TASTING_CODE_LENGTH } from "@/domain/tasting";
 
 const codeMessage = `Koden består av ${TASTING_CODE_LENGTH} tecken. Kontrollera att du skrivit rätt.`;
+const codeCharactersMessage =
+  "Koden innehåller bara bokstäver och siffrorna 2–9. Kontrollera att du inte skrivit 0, O, 1 eller I.";
 const nameRequiredMessage = "Ange ditt namn";
-const codePattern = new RegExp(
-  `^[${TASTING_CODE_ALPHABET}]{${TASTING_CODE_LENGTH}}$`,
-);
+const codeCharactersPattern = new RegExp(`^[${TASTING_CODE_ALPHABET}]*$`);
 
 // Godtar gemener, mellanslag och bindestreck så att koden kan skrivas som
 // den visas eller läses upp. Används både för formuläret och för koden i en
@@ -17,7 +17,16 @@ const codePattern = new RegExp(
 export const tastingCodeSchema = z
   .string({ error: codeMessage })
   .transform((value) => value.replace(/[\s-]/g, "").toUpperCase())
-  .pipe(z.string().regex(codePattern, codeMessage));
+  .pipe(
+    z
+      .string()
+      // Tecknen kontrolleras först och avbryter, så att bara ett fel visas.
+      .regex(codeCharactersPattern, {
+        error: codeCharactersMessage,
+        abort: true,
+      })
+      .length(TASTING_CODE_LENGTH, codeMessage),
+  );
 
 export const joinTastingInputSchema = z.object({
   code: tastingCodeSchema,

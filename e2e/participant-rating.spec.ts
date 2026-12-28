@@ -221,6 +221,28 @@ test("betyg utan poäng ger ett fel vid poängen och behåller texten", async ({
   );
 });
 
+test("ett fel för taggarna beskriver gruppen", async ({ context, page }) => {
+  const { tasting } = await createLiveTasting(owners);
+  await joinWithCookie(context, tasting.code, "Lisa");
+  await page.goto("/tasting/wines/1");
+  await page.getByRole("button", { name: "8 av 10" }).click();
+
+  // Formuläret hindrar ogiltiga val, så en okänd tagg läggs till för hand för
+  // att servern ska svara med ett fel.
+  await page.locator("form").evaluate((form) => {
+    const input = document.createElement("input");
+    input.type = "hidden";
+    input.name = "tags";
+    input.value = "okänd";
+    form.append(input);
+  });
+  await page.getByRole("button", { name: "Spara betyg" }).click();
+
+  await expect(
+    page.getByRole("group", { name: "Smak och doft" }),
+  ).toHaveAccessibleDescription(/Välj bland taggarna i listan/);
+});
+
 test("fokus flyttas inte till ett gammalt fel när deltagaren kommer tillbaka till vinet", async ({
   context,
   page,

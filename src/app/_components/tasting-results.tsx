@@ -8,7 +8,7 @@ import { SCORE_MAX, TASTE_CLOCK_MAX, TASTE_CLOCKS } from "@/domain/rating";
 import { SystembolagetLink } from "./systembolaget-link";
 import { tasteClockLabels } from "./taste-clock-labels";
 
-const numberFormat = new Intl.NumberFormat("sv-SE", {
+export const numberFormat = new Intl.NumberFormat("sv-SE", {
   maximumFractionDigits: 1,
 });
 

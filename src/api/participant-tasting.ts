@@ -8,6 +8,7 @@ import { isParticipantTastingCode } from "@/repositories/participants";
 import {
   listOwnRatings,
   listResultInputsForParticipant,
+  type RatingValues,
 } from "@/repositories/ratings";
 import { findTastingForParticipant } from "@/repositories/tastings";
 import { listWinesForParticipant } from "@/repositories/wines";
@@ -22,6 +23,11 @@ export type ParticipantWineView = {
   score: number | null;
 };
 
+export type OwnWineRating = {
+  blindNumber: number;
+  rating: RatingValues;
+};
+
 export type ParticipantView = {
   tastingName: string;
   status: TastingStatus;
@@ -29,6 +35,9 @@ export type ParticipantView = {
   // null tills provningen är avslöjad. Då finns vinernas uppgifter, gruppens
   // resultat och allas poäng med smeknamn, men inte andras anteckningar.
   results: ResultsView | null;
+  // Deltagarens egna betyg med anteckningar, för att kunna spara resultatet.
+  // Tom tills resultatet visas.
+  ownRatings: OwnWineRating[];
 };
 
 // Namnet på provningen som sessionen gäller, eller null utan session. För
@@ -76,6 +85,15 @@ export async function getParticipantView(): Promise<ParticipantView> {
           ownParticipantId: participant.id,
         })
       : null;
+  const blindNumberByWine = new Map(
+    wines.map((wine) => [wine.id, wine.blindNumber]),
+  );
+  const ownRatings = results
+    ? ratings.flatMap(({ wineId, ...rating }) => {
+        const blindNumber = blindNumberByWine.get(wineId);
+        return blindNumber === undefined ? [] : [{ blindNumber, rating }];
+      })
+    : [];
   return {
     tastingName: tasting.name,
     status: tasting.status,
@@ -88,5 +106,6 @@ export async function getParticipantView(): Promise<ParticipantView> {
       };
     }),
     results,
+    ownRatings,
   };
 }

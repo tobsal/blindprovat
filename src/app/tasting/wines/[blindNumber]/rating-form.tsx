@@ -302,16 +302,14 @@ export function RatingForm({
   return (
     <>
       <form action={formAction} noValidate className="flex flex-col gap-6">
-        {/* Annonseras när vinet stängs medan deltagaren skriver. Det som
-            skrivits finns kvar. */}
-        <div aria-live="assertive">
-          {!isOpen && (
-            <FormError>
-              Vinet har stängts för betyg. Det du skrivit finns kvar här men går
-              inte längre att spara.
-            </FormError>
-          )}
-        </div>
+        {/* Felrutan annonseras med role="alert" när vinet stängs medan
+            deltagaren skriver. Det som skrivits finns kvar. */}
+        {!isOpen && (
+          <FormError>
+            Vinet har stängts för betyg. Det du skrivit finns kvar här men går
+            inte längre att spara.
+          </FormError>
+        )}
         {state.formError && <FormError>{state.formError}</FormError>}
 
         <fieldset disabled={!isOpen} className="flex min-w-0 flex-col gap-6">
@@ -404,7 +402,7 @@ export function RatingForm({
           <div
             role="group"
             aria-labelledby="tags-heading"
-            aria-describedby="tags-hint"
+            aria-describedby={tagsError ? "tags-hint tags-error" : "tags-hint"}
             className="flex flex-col gap-2"
           >
             <h2 id="tags-heading" className="font-medium">
@@ -437,7 +435,7 @@ export function RatingForm({
               })}
             </div>
             {tagsError && (
-              <p className="text-error">
+              <p id="tags-error" className="text-error">
                 <strong>Fel:</strong> {tagsError}
               </p>
             )}

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { groupTastingCode } from "@/domain/tasting";
 import { advanceTastingStatus, createTasting } from "@/repositories/tastings";
 import { createLiveTasting, createTestOwners } from "@/test-support/fixtures";
 import { logInAsAdmin } from "./auth";
@@ -81,7 +82,10 @@ test("en avslöjad provning har ingen länk att kopiera", async ({
   await logInAsAdmin(context, ownerId);
   await page.goto(`/admin/tastings/${tasting.id}`);
 
-  await expect(page.getByTestId("tasting-code")).toHaveText(tasting.code);
+  await expect(page.getByTestId("tasting-code")).toHaveText(
+    groupTastingCode(tasting.code),
+  );
+  await expect(page.getByText("Deltagarna går till")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Kopiera länk" })).toHaveCount(
     0,
   );

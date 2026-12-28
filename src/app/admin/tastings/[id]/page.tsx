@@ -16,6 +16,7 @@ import {
   canJoinTasting,
   canOpenWines,
   canShowResults,
+  groupTastingCode,
 } from "@/domain/tasting";
 import { tastingStatusLabels } from "../../tasting-status";
 import { AddWineForm } from "./add-wine-form";
@@ -23,6 +24,7 @@ import { CopyJoinLinkButton } from "./copy-join-link-button";
 import { DeleteTastingButton } from "./delete-tasting-button";
 import { DeleteWineButton } from "./delete-wine-button";
 import { EditWine } from "./edit-wine";
+import { JoinAddress } from "./join-address";
 import { ScoreVisibilityToggle } from "./score-visibility-toggle";
 import {
   Participants,
@@ -105,8 +107,9 @@ async function TastingDetails({ params }: { params: Promise<{ id: string }> }) {
           className="mt-2 font-mono text-3xl tracking-widest"
           data-testid="tasting-code"
         >
-          {tasting.code}
+          {groupTastingCode(tasting.code)}
         </p>
+        {canJoinTasting(tasting.status) && <JoinAddress />}
         {canJoinTasting(tasting.status) && (
           <CopyJoinLinkButton code={tasting.code} />
         )}

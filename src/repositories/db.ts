@@ -7,11 +7,20 @@ function createDb() {
   if (!url) {
     throw new Error("DATABASE_URL saknas. Se .env.example.");
   }
-  // prepare: false krävs mot Neons pooler (PgBouncer i transaktionsläge).
-  return drizzle(postgres(url, { prepare: false }), {
-    schema,
-    casing: "snake_case",
+  const client = postgres(url, {
+    // prepare: false krävs mot Neons pooler (PgBouncer i transaktionsläge).
+    prepare: false,
+    // Sekunder. Standard är 30, för länge för den som väntar med mobilen.
+    // Tiden räcker ändå för att Neon ska hinna vakna från noll.
+    connect_timeout: 10,
+    // Sekunder. Oanvända anslutningar stängs, så att en vilande instans inte
+    // håller dem öppna mot poolern.
+    idle_timeout: 20,
+    // Varje instans på Vercel har en egen pool. Deltagarvyn kör fyra frågor
+    // parallellt, så fem räcker.
+    max: 5,
   });
+  return drizzle(client, { schema, casing: "snake_case" });
 }
 
 export type Db = ReturnType<typeof createDb>;

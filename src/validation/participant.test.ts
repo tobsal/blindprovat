@@ -17,21 +17,32 @@ describe("joinTastingInputSchema", () => {
     ).toBe("ABCDE23456");
   });
 
-  it("nekar kod med fel längd eller tecken utanför alfabetet", () => {
+  it("säger att längden är fel när koden har fel antal tecken", () => {
     const message =
       "Koden består av 10 tecken. Kontrollera att du skrivit rätt.";
-    expect(
-      messagesFor(joinTastingInputSchema, { ...validInput, code: "ABCDE2345" }),
-    ).toEqual([message]);
-    expect(
-      messagesFor(joinTastingInputSchema, {
-        ...validInput,
-        code: "ABCDE23450",
-      }),
-    ).toEqual([message]);
-    expect(
-      messagesFor(joinTastingInputSchema, { ...validInput, code: undefined }),
-    ).toEqual([message]);
+    for (const code of ["", "ABCDE2345", "ABCDE234567", undefined]) {
+      expect(
+        messagesFor(joinTastingInputSchema, { ...validInput, code }),
+      ).toEqual([message]);
+    }
+  });
+
+  it("säger vilka tecken som får användas när koden har andra tecken", () => {
+    const message =
+      "Koden innehåller bara bokstäver och siffrorna 2–9. Kontrollera att du inte skrivit 0, O, 1 eller I.";
+    // Även en kod med både fel tecken och fel längd ger bara det felet.
+    for (const code of [
+      "ABCDE23450",
+      "ABCDE2345O",
+      "ABCDE23451",
+      "ABCDE2345I",
+      "ABCDE2345!",
+      "ABC0",
+    ]) {
+      expect(
+        messagesFor(joinTastingInputSchema, { ...validInput, code }),
+      ).toEqual([message]);
+    }
   });
 
   it("trimmar namnet och kräver att det finns", () => {

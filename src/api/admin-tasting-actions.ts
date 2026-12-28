@@ -21,7 +21,9 @@ import { wineFormSchema, wineIdSchema } from "@/validation/wine";
 import { requireAdminOwnerId } from "./admin-session";
 import { getMyTastingProgress, type TastingProgress } from "./admin-tastings";
 import {
+  adminWineNotFoundMessage,
   messageForRepositoryError,
+  messageForWineError,
   tastingNotFoundMessage,
 } from "./error-messages";
 import { formValues, type FormState } from "./form-state";
@@ -86,7 +88,7 @@ export async function updateWineAction(
 ): Promise<FormState<WineField>> {
   const ownerId = await requireAdminOwnerId();
   const wineId = wineIdSchema.safeParse(rawWineId);
-  if (!wineId.success) return { formError: tastingNotFoundMessage };
+  if (!wineId.success) return { formError: adminWineNotFoundMessage };
 
   const values = formValues(formData, wineFields);
   const parsed = wineFormSchema.safeParse(values);
@@ -97,7 +99,7 @@ export async function updateWineAction(
   const result = await updateWine(ownerId, wineId.data, parsed.data);
   if (!result.ok) {
     return {
-      formError: messageForRepositoryError(
+      formError: messageForWineError(
         result.error,
         "Viner kan bara ändras innan provningen har startat.",
       ),
@@ -211,12 +213,12 @@ export async function setWineOpenAction(
 ): Promise<StatusFormState> {
   const ownerId = await requireAdminOwnerId();
   const wineId = wineIdSchema.safeParse(rawWineId);
-  if (!wineId.success) return { formError: tastingNotFoundMessage };
+  if (!wineId.success) return { formError: adminWineNotFoundMessage };
 
   const result = await setWineOpen(ownerId, wineId.data, isOpen);
   if (!result.ok) {
     return {
-      formError: messageForRepositoryError(
+      formError: messageForWineError(
         result.error,
         "Viner kan bara öppnas och stängas medan provningen pågår.",
       ),
@@ -237,12 +239,12 @@ export async function deleteWineAction(
 ): Promise<StatusFormState> {
   const ownerId = await requireAdminOwnerId();
   const wineId = wineIdSchema.safeParse(rawWineId);
-  if (!wineId.success) return { formError: tastingNotFoundMessage };
+  if (!wineId.success) return { formError: adminWineNotFoundMessage };
 
   const result = await deleteWine(ownerId, wineId.data);
   if (!result.ok) {
     return {
-      formError: messageForRepositoryError(
+      formError: messageForWineError(
         result.error,
         "Viner kan bara tas bort innan provningen har startat.",
       ),

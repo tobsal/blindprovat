@@ -43,7 +43,7 @@ export async function joinTastingAction(
       result.error === "name_taken"
         ? {
             displayName: [
-              "Det namnet används redan i provningen. Välj ett annat.",
+              "Det namnet används redan. Har du redan gått med? Öppna provningen i samma webbläsare som förut, eller välj ett annat namn.",
             ],
           }
         : { code: [joinNotFoundMessage] };

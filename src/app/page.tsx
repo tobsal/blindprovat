@@ -3,7 +3,10 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { hasJoinedTasting } from "@/api/participant-tasting";
 import { LoadingStatus } from "@/app/_components/loading-status";
-import { tastingCodeSchema } from "@/validation/participant";
+import {
+  sessionEndedParamSchema,
+  tastingCodeSchema,
+} from "@/validation/participant";
 import { ActiveSession } from "./active-session";
 import { JoinForm } from "./join-form";
 
@@ -21,6 +24,21 @@ async function LinkedJoinForm({
   return <JoinForm linkedCode={code.data} />;
 }
 
+// Förklarar varför den som var på en deltagarsida hamnade här.
+async function SessionEndedNotice({
+  searchParams,
+}: {
+  searchParams: PageProps<"/">["searchParams"];
+}) {
+  const ended = sessionEndedParamSchema.safeParse((await searchParams).session);
+  if (!ended.success) return null;
+  return (
+    <p role="alert" className="rounded-lg border border-outline px-3 py-2">
+      Provningen är borttagen, eller så har din session gått ut.
+    </p>
+  );
+}
+
 export default function Home({ searchParams }: PageProps<"/">) {
   return (
     <main className="mx-auto flex min-h-full w-full max-w-md flex-col justify-center gap-6 p-6">
@@ -30,6 +48,9 @@ export default function Home({ searchParams }: PageProps<"/">) {
           Gå med i en blindprovning av vin med koden du fått.
         </p>
       </div>
+      <Suspense fallback={null}>
+        <SessionEndedNotice searchParams={searchParams} />
+      </Suspense>
       {/* Med cacheComponents får sessionen (cookies) bara läsas inom Suspense. */}
       <Suspense fallback={null}>
         <ActiveSession />

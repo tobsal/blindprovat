@@ -392,7 +392,7 @@ export function RatingForm({
           <TagSection
             name="appearance"
             heading="Utseende (valfritt)"
-            hint="Färg och klarhet. Välj så många du vill."
+            hint="Välj så många du vill. Ung färgton drar åt blått eller grönt, mogen åt tegel eller guld."
             groups={[{ heading: null, tags: APPEARANCE_TAGS }]}
             labels={appearanceTagLabels}
             selected={appearance}

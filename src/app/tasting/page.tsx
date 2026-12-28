@@ -75,7 +75,7 @@ async function TastingOverview() {
             Resultat
           </h2>
           <div className="mt-2">
-            <TastingResults results={results} />
+            <TastingResults results={results} linkOwnWines />
           </div>
         </section>
       )}

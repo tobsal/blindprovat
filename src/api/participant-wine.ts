@@ -2,7 +2,10 @@ import { notFound } from "next/navigation";
 import type { WineType } from "@/domain/wine";
 import type { SessionParticipant } from "@/repositories/participants";
 import { listOwnRatings, type RatingValues } from "@/repositories/ratings";
-import { listWinesForParticipant } from "@/repositories/wines";
+import {
+  listWinesForParticipant,
+  type WineDetails,
+} from "@/repositories/wines";
 import { blindNumberSchema } from "@/validation/wine";
 import { requireParticipant } from "./participant-session";
 
@@ -15,11 +18,14 @@ export type ParticipantWineDetail = {
   rating: RatingValues | null;
   previousBlindNumber: number | null;
   nextBlindNumber: number | null;
+  // null tills provningen är avslöjad.
+  details: WineDetails | null;
 };
 
 // Vinet slås upp i deltagarens egen provning via blindnumret. Det som skickas
 // vidare är bara blindnummer, vintyp, öppet eller stängt och det egna
-// betyget.
+// betyget. Vinets uppgifter följer med först när provningen är avslöjad,
+// annars lämnar dataåtkomsten dem tomma.
 export async function findWineForParticipant(
   participant: SessionParticipant,
   blindNumber: number,
@@ -32,6 +38,7 @@ export async function findWineForParticipant(
     blindNumber,
     isOpen: wines[index].isOpen,
     type: wines[index].type,
+    details: wines[index].details,
     previousBlindNumber: wines[index - 1]?.blindNumber ?? null,
     nextBlindNumber: wines[index + 1]?.blindNumber ?? null,
   };
@@ -70,5 +77,6 @@ export async function getParticipantWine(
       : null,
     previousBlindNumber: wine.previousBlindNumber,
     nextBlindNumber: wine.nextBlindNumber,
+    details: wine.details,
   };
 }

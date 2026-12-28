@@ -105,8 +105,13 @@ function EditWineForm({
   const headingId = `${id}-heading`;
 
   // Namnfältet får fokus när formuläret öppnas, och vid fel det första
-  // felaktiga fältet.
+  // felaktiga fältet. Refen gör att fokus inte flyttas igen när sidan visas på
+  // nytt efter navigering (se use-focus-on-change.ts). Den börjar tom, så att
+  // även öppnandet räknas.
+  const handledState = useRef<FormState<WineField> | null>(null);
   useEffect(() => {
+    if (handledState.current === state) return;
+    handledState.current = state;
     const firstInvalid = firstInvalidWineField(state);
     inputs.current[firstInvalid ?? "name"]?.focus();
   }, [state]);

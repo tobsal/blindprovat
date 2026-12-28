@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useRef } from "react";
 import { FormError } from "@/app/_components/form-error";
 import { keepInputOnFailure } from "@/app/_components/keep-input-on-failure";
 import { TextField } from "@/app/_components/text-field";
+import { useFocusOnChange } from "@/app/_components/use-focus-on-change";
 import {
   createTastingAction,
   type TastingField,
@@ -21,11 +22,9 @@ export function CreateTastingForm() {
   const nameInput = useRef<HTMLInputElement>(null);
 
   // Vid fel hamnar fokus på det felaktiga fältet.
-  useEffect(() => {
-    if (state !== initialState && state.fieldErrors?.name) {
-      nameInput.current?.focus();
-    }
-  }, [state]);
+  useFocusOnChange(state, () => {
+    if (state.fieldErrors?.name) nameInput.current?.focus();
+  });
 
   return (
     <form action={formAction} className="mt-6 flex flex-col gap-4" noValidate>

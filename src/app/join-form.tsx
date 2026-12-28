@@ -1,11 +1,12 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useRef } from "react";
 import { joinTastingAction, type JoinField } from "@/api/participant-actions";
 import type { FormState } from "@/api/form-state";
 import { FormError } from "@/app/_components/form-error";
 import { keepInputOnFailure } from "@/app/_components/keep-input-on-failure";
 import { TextField } from "@/app/_components/text-field";
+import { useFocusOnChange } from "@/app/_components/use-focus-on-change";
 
 const initialState: FormState<JoinField> = {};
 const safeJoin = keepInputOnFailure(joinTastingAction, ["code", "displayName"]);
@@ -17,11 +18,10 @@ export function JoinForm({ linkedCode }: { linkedCode?: string }) {
   const nameInput = useRef<HTMLInputElement>(null);
 
   // Vid fel hamnar fokus på första felaktiga fältet.
-  useEffect(() => {
-    if (state === initialState) return;
+  useFocusOnChange(state, () => {
     if (state.fieldErrors?.code) codeInput.current?.focus();
     else if (state.fieldErrors?.displayName) nameInput.current?.focus();
-  }, [state]);
+  });
 
   return (
     <form action={formAction} className="flex flex-col gap-4" noValidate>

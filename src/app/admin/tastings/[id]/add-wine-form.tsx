@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useRef } from "react";
 import { FormError } from "@/app/_components/form-error";
 import { keepInputOnFailure } from "@/app/_components/keep-input-on-failure";
 import { useToast } from "@/app/_components/toast";
+import { useFocusOnChange } from "@/app/_components/use-focus-on-change";
 import { addWineAction, type WineField } from "@/api/admin-tasting-actions";
 import type { FormState } from "@/api/form-state";
 import {
@@ -30,8 +31,7 @@ export function AddWineForm({ tastingId }: { tastingId: string }) {
 
   // Vid fel hamnar fokus på första felaktiga fältet, efter ett tillagt vin
   // på namnfältet så att nästa vin kan skrivas in direkt.
-  useEffect(() => {
-    if (state === initialState) return;
+  useFocusOnChange(state, () => {
     const firstInvalid = firstInvalidWineField(state);
     const target = firstInvalid
       ? inputs.current[firstInvalid]
@@ -39,7 +39,7 @@ export function AddWineForm({ tastingId }: { tastingId: string }) {
         ? inputs.current.name
         : null;
     target?.focus();
-  }, [state]);
+  });
 
   return (
     <form

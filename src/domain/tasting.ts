@@ -63,6 +63,13 @@ export function canChangeScoreVisibility(status: TastingStatus): boolean {
 export const TASTING_CODE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 export const TASTING_CODE_LENGTH = 10;
 
+// Koden i två grupper, så att den går lättare att läsa upp och skriva av.
+// Bindestrecket godtas när koden skrivs in.
+export function groupTastingCode(code: string): string {
+  const half = TASTING_CODE_LENGTH / 2;
+  return `${code.slice(0, half)}-${code.slice(half)}`;
+}
+
 // Slumpen skickas in så att funktionen förblir ren. Eftersom 256 är delbart
 // med 32 ger varje byte ett jämnt fördelat tecken.
 export function formatTastingCode(randomBytes: Uint8Array): string {

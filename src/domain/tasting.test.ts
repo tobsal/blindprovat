@@ -9,6 +9,7 @@ import {
   canShowResults,
   canChangeScoreVisibility,
   formatTastingCode,
+  groupTastingCode,
   nextTastingStatus,
   TASTING_CODE_ALPHABET,
   TASTING_CODE_LENGTH,
@@ -110,5 +111,11 @@ describe("canChangeScoreVisibility", () => {
     expect(canChangeScoreVisibility("draft")).toBe(true);
     expect(canChangeScoreVisibility("live")).toBe(true);
     expect(canChangeScoreVisibility("revealed")).toBe(false);
+  });
+});
+
+describe("groupTastingCode", () => {
+  it("delar koden i två grupper om fem tecken", () => {
+    expect(groupTastingCode("ABCDE23456")).toBe("ABCDE-23456");
   });
 });

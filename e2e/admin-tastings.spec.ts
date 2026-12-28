@@ -31,7 +31,12 @@ test("admin skapar en provning och ser den i listan", async ({
   await expect(
     page.getByRole("heading", { name: "E2E-provning" }),
   ).toBeVisible();
-  await expect(page.getByTestId("tasting-code")).toHaveText(/^[A-Z2-9]{10}$/);
+  await expect(page.getByTestId("tasting-code")).toHaveText(
+    /^[A-Z2-9]{5}-[A-Z2-9]{5}$/,
+  );
+  await expect(
+    page.getByText("Deltagarna går till localhost:3000"),
+  ).toBeVisible();
   await expect(page.getByText("Status: Förbereds")).toBeVisible();
 
   await page.getByLabel("Namn", { exact: true }).fill("Barolo");
@@ -313,7 +318,9 @@ test("admin öppnar och stänger viner och deltagaren ser det utan omladdning", 
     await page.getByRole("button", { name: "Lägg till vin" }).click();
     await expect(page.getByRole("listitem").getByText(name)).toBeVisible();
   }
+  // Koden skrivs in som den visas, med bindestreck.
   const code = await page.getByTestId("tasting-code").innerText();
+  expect(code).toContain("-");
   await page.getByRole("button", { name: "Starta provningen" }).click();
 
   const participantContext = await browser.newContext();

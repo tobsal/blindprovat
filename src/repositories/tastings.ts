@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { asc, count, desc, eq } from "drizzle-orm";
 import {
   canAdvanceTasting,
+  canChangeScoreVisibility,
   formatTastingCode,
   nextTastingStatus,
   TASTING_CODE_LENGTH,
@@ -123,6 +124,34 @@ export async function advanceTastingStatus(
         .where(eq(tastings.id, tastingId))
         .returning();
       return { ok: true, tasting };
+    }),
+  );
+}
+
+export async function setShowIndividualScores(
+  ownerId: string,
+  tastingId: string,
+  showIndividualScores: boolean,
+): Promise<RepositoryResult<object>> {
+  return withSafeErrors("setShowIndividualScores", () =>
+    db.transaction(async (tx) => {
+      // Exklusivt lås enligt låsregeln i wines.ts, så att valet inte kan
+      // ändras samtidigt som provningen avslöjas.
+      const [current] = await tx
+        .select({ status: tastings.status })
+        .from(tastings)
+        .where(tastingOwnedBy(ownerId, tastingId))
+        .for("update");
+      if (!current) return { ok: false, error: "not_found" };
+      if (!canChangeScoreVisibility(current.status)) {
+        return { ok: false, error: "invalid_state" };
+      }
+
+      await tx
+        .update(tastings)
+        .set({ showIndividualScores })
+        .where(eq(tastings.id, tastingId));
+      return { ok: true };
     }),
   );
 }

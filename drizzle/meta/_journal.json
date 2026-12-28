@@ -43,6 +43,13 @@
       "when": 1794327994136,
       "tag": "0005_systembolaget-artikelnummer",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798452641528,
+      "tag": "0006_visa-allas-poang",
+      "breakpoints": true
     }
   ]
 }

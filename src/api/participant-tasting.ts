@@ -27,7 +27,7 @@ export type ParticipantView = {
   status: TastingStatus;
   wines: ParticipantWineView[];
   // null tills provningen är avslöjad. Då finns vinernas uppgifter, gruppens
-  // resultat och smeknamnen, men inte vem som gav vilket betyg.
+  // resultat och allas poäng med smeknamn, men inte andras anteckningar.
   results: ResultsView | null;
 };
 

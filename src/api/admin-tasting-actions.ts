@@ -8,6 +8,7 @@ import {
   advanceTastingStatus,
   createTasting,
   deleteTasting,
+  setShowIndividualScores,
 } from "@/repositories/tastings";
 import {
   addWine,
@@ -154,6 +155,39 @@ export async function revealTastingAction(
     "Provningen kan bara avslutas medan den pågår.",
     "Provningen är avslutad och vinerna är avslöjade.",
   );
+}
+
+export async function setShowIndividualScoresAction(
+  rawTastingId: string,
+  rawShow: boolean,
+): Promise<StatusFormState> {
+  const ownerId = await requireAdminOwnerId();
+  const tastingId = tastingIdSchema.safeParse(rawTastingId);
+  const show = z.boolean().safeParse(rawShow);
+  if (!tastingId.success || !show.success) {
+    return { formError: tastingNotFoundMessage };
+  }
+
+  const result = await setShowIndividualScores(
+    ownerId,
+    tastingId.data,
+    show.data,
+  );
+  if (!result.ok) {
+    return {
+      formError: messageForRepositoryError(
+        result.error,
+        "Valet kan inte ändras när provningen är avslöjad.",
+      ),
+    };
+  }
+
+  revalidatePath(`/admin/tastings/${tastingId.data}`);
+  return {
+    message: show.data
+      ? "Deltagarna får se allas poäng efter avslöjandet."
+      : "Deltagarna får bara se sina egna poäng.",
+  };
 }
 
 // Lyckas borttagningen skickas admin till listan, så bara fel returneras.

@@ -33,7 +33,15 @@ function describeTasteClocks({ tasteClocks }: ResultsWine): string | null {
     : null;
 }
 
-function WineRow({ wine, href }: { wine: ResultsWine; href?: string }) {
+function WineRow({
+  wine,
+  showOwnScore,
+  href,
+}: {
+  wine: ResultsWine;
+  showOwnScore: boolean;
+  href?: string;
+}) {
   const { rating } = wine;
   const tasteClocks = describeTasteClocks(wine);
   return (
@@ -55,43 +63,64 @@ function WineRow({ wine, href }: { wine: ResultsWine; href?: string }) {
         )}
       </p>
       <p className="text-sm text-on-surface-variant">{describeWine(wine)}</p>
+      <div className="my-2 text-lg font-semibold">
+        {showOwnScore && (
+          <p>
+            Ditt betyg:{" "}
+            {wine.ownScore === null
+              ? "inget"
+              : `${wine.ownScore} av ${SCORE_MAX}`}
+          </p>
+        )}
+        <p>
+          Gruppens snitt:{" "}
+          {rating
+            ? `${numberFormat.format(rating.average)} av ${SCORE_MAX}`
+            : "inga betyg"}
+        </p>
+      </div>
+      {rating && (
+        <p className="text-sm text-on-surface-variant">
+          Lägst {rating.lowest} · högst {rating.highest} · {rating.count} betyg
+        </p>
+      )}
+      {tasteClocks && (
+        <p className="text-sm text-on-surface-variant">{tasteClocks}</p>
+      )}
       {wine.details.articleNumber && (
         <p className="relative w-fit text-sm">
           <SystembolagetLink articleNumber={wine.details.articleNumber} />
-        </p>
-      )}
-      <p className="mt-1 text-sm">
-        {rating
-          ? `Snitt ${numberFormat.format(rating.average)} av ${SCORE_MAX} · lägst ${rating.lowest} · högst ${rating.highest} · ${rating.count} betyg`
-          : "Inga betyg"}
-      </p>
-      {tasteClocks && <p className="mt-1 text-sm">{tasteClocks}</p>}
-      {wine.ownScore !== null && (
-        <p className="mt-1 text-sm font-medium">
-          Ditt betyg: {wine.ownScore} av {SCORE_MAX}
         </p>
       )}
     </li>
   );
 }
 
-function ParticipantRow({ participant }: { participant: ResultsParticipant }) {
+function ParticipantRow({
+  participant,
+  wineNames,
+}: {
+  participant: ResultsParticipant;
+  wineNames: ReadonlyMap<number, string>;
+}) {
   const name = participant.isSelf
     ? `${participant.displayName} (du)`
     : participant.displayName;
   return (
     <li className="px-4 py-3">
-      <p className="text-sm text-on-surface-variant">
-        {participant.rank !== null
-          ? `Plats ${participant.rank}`
-          : "Ingen placering"}
-      </p>
       <p className="text-base font-medium">{name}</p>
-      <p className="text-sm">
-        {participant.meanDeviation !== null
-          ? `I snitt ${numberFormat.format(participant.meanDeviation)} poäng från gruppen (${participant.comparedWineCount} ${participant.comparedWineCount === 1 ? "vin" : "viner"})`
-          : "För få betyg för att jämföras"}
-      </p>
+      {participant.scores.length > 0 ? (
+        <ul className="text-sm">
+          {participant.scores.map(({ blindNumber, score }) => (
+            <li key={blindNumber}>
+              Vin {blindNumber} · {wineNames.get(blindNumber)}: {score} av{" "}
+              {SCORE_MAX}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-sm">Inga betyg</p>
+      )}
     </li>
   );
 }
@@ -111,6 +140,10 @@ export function TastingResults({
   const hasRatings = results.wines.some((wine) => wine.rating !== null);
   if (!hasRatings) return <p>Inga betyg lämnades i provningen.</p>;
 
+  const wineNames = new Map(
+    results.wines.map((wine) => [wine.blindNumber, wine.details.name]),
+  );
+
   return (
     <>
       <section aria-labelledby="results-wines-heading">
@@ -122,6 +155,7 @@ export function TastingResults({
             <WineRow
               key={wine.blindNumber}
               wine={wine}
+              showOwnScore={results.showOwnScore}
               href={
                 linkOwnWines && wine.ownScore !== null
                   ? `/tasting/wines/${wine.blindNumber}`
@@ -132,22 +166,28 @@ export function TastingResults({
         </ol>
       </section>
 
-      <section aria-labelledby="results-participants-heading" className="mt-6">
-        <h3
-          id="results-participants-heading"
-          className="text-base font-semibold"
+      {results.participants && (
+        <section
+          aria-labelledby="results-participants-heading"
+          className="mt-6"
         >
-          Närmast gruppen
-        </h3>
-        <ol className={listClass}>
-          {results.participants.map((participant) => (
-            <ParticipantRow
-              key={participant.displayName}
-              participant={participant}
-            />
-          ))}
-        </ol>
-      </section>
+          <h3
+            id="results-participants-heading"
+            className="text-base font-semibold"
+          >
+            Deltagarnas betyg
+          </h3>
+          <ul className={listClass}>
+            {results.participants.map((participant) => (
+              <ParticipantRow
+                key={participant.displayName}
+                participant={participant}
+                wineNames={wineNames}
+              />
+            ))}
+          </ul>
+        </section>
+      )}
     </>
   );
 }

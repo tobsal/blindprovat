@@ -100,12 +100,12 @@ Utöver lagren gäller:
 
 ## Arkitekturprinciper
 
-1. **Domänlogiken är ren.** Domänlagret består av rena funktioner utan I/O, utan ramverksberoenden och utan databas. Resultatberäkning (snitt, rankning, spridning, närmast gruppen) ska gå att testa med vanliga objekt.
+1. **Domänlogiken är ren.** Domänlagret består av rena funktioner utan I/O, utan ramverksberoenden och utan databas. Resultatberäkning (snitt, rankning, spridning) ska gå att testa med vanliga objekt.
 2. **All databasåtkomst sker i dataåtkomstlagret.** Presentation och serveranrop anropar det, aldrig databasen direkt.
 3. **Serveranrop är tunna.** De validerar input, kontrollerar behörighet, anropar domän och dataåtkomst och returnerar resultatet. Ingen affärslogik där.
 4. **Validera allt som kommer utifrån** vid gränsen: formulär, query-parametrar, cookies och sökvägsparametrar.
 5. **Blindheten skyddas på servern.** Vinets riktiga namn, producent och andra detaljer skickas aldrig till deltagarklienten innan provningen har status `revealed`. Det får inte räcka att dölja det i UI:t.
-6. **Behörighet kontrolleras på servern för varje anrop.** Admin får bara se och ändra sina egna provningar. En deltagare får bara läsa och skriva sina egna betyg i den provning sessionstoken gäller för.
+6. **Behörighet kontrolleras på servern för varje anrop.** Admin får bara se och ändra sina egna provningar. En deltagare får bara läsa och skriva sina egna betyg i den provning sessionstoken gäller för. Undantag: om admin har valt att visa allas poäng får alla i provningen se varandras smeknamn och poäng när den är avslöjad, men inte anteckningar, taggar eller gissningar.
 7. **Rendera på servern som standard.** Använd klientkod bara där interaktivitet krävs.
 8. **Realtid via polling.** Deltagare och admin hämtar status var 3–5 sekund via ett enkelt läsanrop. Byt inte till push-baserad kommunikation eller tredjepartstjänst utan att fråga.
 9. **Funktioner gör en sak** och har beskrivande namn. Inga globala muterbara variabler. Enda undantaget är databasanslutningen, som sparas på `globalThis` i `src/repositories/db.ts` så att den överlever omladdning av moduler i dev. Kopiera inte mönstret till annat.

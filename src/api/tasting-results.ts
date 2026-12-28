@@ -19,20 +19,27 @@ export type ResultsWine = {
   tasteClocks: TasteClockAverages;
 };
 
-export type ResultsParticipant = {
-  displayName: string;
-  // null när deltagaren inte gick att jämföra med gruppen.
-  rank: number | null;
-  meanDeviation: number | null;
-  comparedWineCount: number;
-  isSelf: boolean;
+export type ResultsScore = {
+  blindNumber: number;
+  score: number;
 };
 
-// Bara det som får visas: vinernas uppgifter och sammanställning samt
-// deltagarnas smeknamn. Vem som gav vilket betyg lämnar aldrig den här vyn.
+export type ResultsParticipant = {
+  displayName: string;
+  isSelf: boolean;
+  // Sorterade på blindnummer. Viner utan betyg saknas.
+  scores: ResultsScore[];
+};
+
+// Bara det som får visas efter avslöjandet: vinernas uppgifter och
+// sammanställning samt deltagarnas smeknamn och poäng. Anteckningar, taggar och
+// gissningar lämnar aldrig den här vyn.
 export type ResultsView = {
   wines: ResultsWine[];
-  participants: ResultsParticipant[];
+  // null när tittaren inte får se andras poäng.
+  participants: ResultsParticipant[] | null;
+  // Falskt för admin, som inte har några egna betyg.
+  showOwnScore: boolean;
 };
 
 type ResultsWineInput = {
@@ -48,12 +55,12 @@ export function buildResultsView({
   ownParticipantId,
 }: {
   wines: readonly ResultsWineInput[];
-  participants: readonly ParticipantName[];
+  participants: readonly ParticipantName[] | null;
   ratings: readonly (ScoredRating & ClockRating)[];
   ownParticipantId?: string;
 }): ResultsView {
   const wineIds = wines.map((wine) => wine.id);
-  const results = calculateResults(wineIds, ratings);
+  const wineResults = calculateResults(wineIds, ratings);
   const tasteClocksByWine = averageTasteClocksByWine(wineIds, ratings);
   const winesById = new Map(wines.map((wine) => [wine.id, wine]));
   const ownScoreByWine = new Map(
@@ -62,7 +69,7 @@ export function buildResultsView({
       .map((rating) => [rating.wineId, rating.score]),
   );
 
-  const resultWines = results.wines.flatMap(({ wineId, rating }) => {
+  const resultWines = wineResults.flatMap(({ wineId, rating }) => {
     const wine = winesById.get(wineId);
     const tasteClocks = tasteClocksByWine.get(wineId);
     if (!wine || !tasteClocks) return [];
@@ -77,44 +84,23 @@ export function buildResultsView({
     ];
   });
 
-  const namesById = new Map(
-    participants.map((participant) => [
-      participant.id,
-      participant.displayName,
-    ]),
-  );
-  const compared = results.participants.flatMap(
-    (result): ResultsParticipant[] => {
-      const displayName = namesById.get(result.participantId);
-      if (displayName === undefined) return [];
-      return [
-        {
-          displayName,
-          rank: result.rank,
-          meanDeviation: result.meanDeviation,
-          comparedWineCount: result.comparedWineCount,
-          isSelf: result.participantId === ownParticipantId,
-        },
-      ];
-    },
-  );
-  const comparedIds = new Set(
-    results.participants.map((result) => result.participantId),
-  );
-  // Alla som var med syns, också de som inte gick att jämföra.
-  const notCompared = participants
-    .filter((participant) => !comparedIds.has(participant.id))
-    .map((participant): ResultsParticipant => ({
+  const resultParticipants = participants
+    ?.map((participant): ResultsParticipant => ({
       displayName: participant.displayName,
-      rank: null,
-      meanDeviation: null,
-      comparedWineCount: 0,
       isSelf: participant.id === ownParticipantId,
+      scores: ratings
+        .filter((rating) => rating.participantId === participant.id)
+        .flatMap(({ wineId, score }) => {
+          const wine = winesById.get(wineId);
+          return wine ? [{ blindNumber: wine.blindNumber, score }] : [];
+        })
+        .sort((a, b) => a.blindNumber - b.blindNumber),
     }))
     .sort((a, b) => a.displayName.localeCompare(b.displayName, "sv"));
 
   return {
     wines: resultWines,
-    participants: [...compared, ...notCompared],
+    participants: resultParticipants ?? null,
+    showOwnScore: ownParticipantId !== undefined,
   };
 }

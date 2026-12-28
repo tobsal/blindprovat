@@ -49,12 +49,14 @@ test("admin ser resultatet med smeknamn efter avslöjandet", async ({
   const results = page.getByRole("region", { name: "Resultat" });
   await expect(results).toBeVisible();
   await expect(results).toContainText("Barolo Castiglione");
-  await expect(results).toContainText("Snitt 7 av 10 · lägst 6 · högst 8");
+  await expect(results).toContainText("Gruppens snitt: 7 av 10");
   await expect(results).toContainText(
     "Smakklockor (snitt av 12): Fyllighet 9,5 · Fruktsyra 7",
   );
   await expect(results).toContainText("Kim");
   await expect(results).toContainText("Lisa");
+  await expect(results).toContainText("Lägst 6 · högst 8 · 2 betyg");
+  await expect(results).not.toContainText("Ditt betyg");
 });
 
 test("deltagaren ser resultatet med smeknamn och eget betyg när provningen avslöjas", async ({
@@ -112,12 +114,10 @@ test("deltagaren ser resultatet med smeknamn och eget betyg när provningen avsl
     "https://www.systembolaget.se/sortiment/?q=262708",
   );
   await expect(systembolagetLink.first()).toHaveAttribute("target", "_blank");
-  await expect(results).toContainText("Lisa (du)");
-  // Bara ett vin har betyg, så jämförelsen gäller ett vin.
-  await expect(results).toContainText("poäng från gruppen (1 vin)");
-  await expect(results).toContainText("Kim");
-  // Andras enskilda poäng visas inte, bara gruppens sammanställning.
-  await expect(results).not.toContainText("Ditt betyg: 8");
+  await expect(results).toContainText("Gruppens snitt: 7 av 10");
+  // Admin har inte valt att visa allas poäng.
+  await expect(results).not.toContainText("Deltagarnas betyg");
+  await expect(results).not.toContainText("Kim");
 
   // Det egna betyget med anteckningen nås från vinet i resultatet.
   await results.getByRole("link", { name: "Barolo Castiglione" }).click();
@@ -132,4 +132,50 @@ test("deltagaren ser resultatet med smeknamn och eget betyg när provningen avsl
 
   await page.getByRole("link", { name: "Tillbaka till resultatet" }).click();
   await expect(results).toBeVisible();
+});
+
+test("admin väljer att deltagarna får se allas poäng", async ({
+  context,
+  page,
+}) => {
+  const { ownerId, tasting, participant, openWineId } =
+    await createLiveTasting(owners);
+  const lisa = unwrap(
+    await joinTasting({ code: tasting.code, displayName: "Lisa" }),
+    "Kunde inte gå med",
+  );
+  await saveRating(participant, openWineId, { ...noText, score: 8 });
+  await saveRating(lisa.participant, openWineId, { ...noText, score: 6 });
+
+  await logInAsAdmin(context, ownerId);
+  await page.goto(`/admin/tastings/${tasting.id}`);
+  const checkbox = page.getByRole("checkbox", {
+    name: "Visa allas poäng för deltagarna",
+  });
+  await expect(checkbox).not.toBeChecked();
+  await checkbox.check();
+  await expect(
+    page.getByText("Deltagarna får se allas poäng efter avslöjandet."),
+  ).toBeVisible();
+  await page.reload();
+  await expect(checkbox).toBeChecked();
+
+  await advanceTastingStatus(ownerId, tasting.id, "live");
+  await context.addCookies([
+    {
+      name: "participant_session",
+      value: lisa.sessionToken,
+      url: "http://localhost:3000",
+      httpOnly: true,
+      sameSite: "Lax",
+    },
+  ]);
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto("/tasting");
+
+  const scores = page.getByRole("region", { name: "Deltagarnas betyg" });
+  await expect(scores).toContainText(/Kim.*Barolo Castiglione: 8 av 10/);
+  await expect(scores).toContainText(
+    /Lisa \(du\).*Barolo Castiglione: 6 av 10/,
+  );
 });

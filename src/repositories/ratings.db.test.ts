@@ -11,7 +11,11 @@ import {
   type RatingValues,
 } from "./ratings";
 import { joinTasting } from "./participants";
-import { advanceTastingStatus } from "./tastings";
+import {
+  advanceTastingStatus,
+  getTastingForOwner,
+  setShowIndividualScores,
+} from "./tastings";
 
 const owners = createTestOwners();
 afterAll(() => owners.cleanUp());
@@ -126,6 +130,7 @@ describe("betyg", () => {
       await createLiveTasting(owners);
     await saveRating(participant, openWineId, values);
 
+    await setShowIndividualScores(ownerId, tasting.id, true);
     expect(await listResultInputsForParticipant(participant)).toBeNull();
 
     await advanceTastingStatus(ownerId, tasting.id, "live");
@@ -146,12 +151,46 @@ describe("betyg", () => {
     const first = await createLiveTasting(owners);
     const second = await createLiveTasting(owners);
     await saveRating(second.participant, second.openWineId, values);
+    await setShowIndividualScores(first.ownerId, first.tasting.id, true);
     await advanceTastingStatus(first.ownerId, first.tasting.id, "live");
     await advanceTastingStatus(second.ownerId, second.tasting.id, "live");
 
     expect(await listResultInputsForParticipant(first.participant)).toEqual({
       ratings: [],
       participants: [{ id: first.participant.id, displayName: "Kim" }],
+    });
+  });
+});
+
+describe("visning av allas poäng", () => {
+  it("är avstängd från början och hämtar då inga smeknamn", async () => {
+    const { ownerId, tasting, participant } = await createLiveTasting(owners);
+    expect(tasting.showIndividualScores).toBe(false);
+    await advanceTastingStatus(ownerId, tasting.id, "live");
+
+    expect(await listResultInputsForParticipant(participant)).toEqual({
+      ratings: [],
+      participants: null,
+    });
+  });
+
+  it("kan bara ändras av ägaren och bara före avslöjandet", async () => {
+    const { ownerId, tasting } = await createLiveTasting(owners);
+
+    expect(
+      await setShowIndividualScores(owners.createOwnerId(), tasting.id, true),
+    ).toEqual({ ok: false, error: "not_found" });
+    expect(await setShowIndividualScores(ownerId, tasting.id, true)).toEqual({
+      ok: true,
+    });
+
+    await advanceTastingStatus(ownerId, tasting.id, "live");
+    expect(await setShowIndividualScores(ownerId, tasting.id, false)).toEqual({
+      ok: false,
+      error: "invalid_state",
+    });
+    expect(await getTastingForOwner(ownerId, tasting.id)).toMatchObject({
+      showIndividualScores: true,
     });
   });
 });

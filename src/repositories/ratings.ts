@@ -169,8 +169,10 @@ export async function countProgressForOwner(
 }
 
 export type ParticipantResultInputs = {
+  // Alla betyg behövs för gruppens snitt. De lämnar inte servern som de är.
   ratings: ResultRating[];
-  participants: ParticipantName[];
+  // null när admin inte visar allas poäng. Då hämtas inga smeknamn.
+  participants: ParticipantName[] | null;
 };
 
 // Andras betyg och smeknamn hämtas inte ens från databasen före avslöjandet:
@@ -183,7 +185,10 @@ export async function listResultInputsForParticipant(
   return withSafeErrors("listResultInputsForParticipant", async () => {
     const { tastingId } = participant;
     const [tasting] = await db
-      .select({ status: tastings.status })
+      .select({
+        status: tastings.status,
+        showIndividualScores: tastings.showIndividualScores,
+      })
       .from(tastings)
       .where(eq(tastings.id, tastingId));
     if (!tasting || !canShowResults(tasting.status)) return null;
@@ -194,10 +199,15 @@ export async function listResultInputsForParticipant(
         .from(ratings)
         .innerJoin(wines, eq(ratings.wineId, wines.id))
         .where(eq(wines.tastingId, tastingId)),
-      db
-        .select({ id: participants.id, displayName: participants.displayName })
-        .from(participants)
-        .where(eq(participants.tastingId, tastingId)),
+      tasting.showIndividualScores
+        ? db
+            .select({
+              id: participants.id,
+              displayName: participants.displayName,
+            })
+            .from(participants)
+            .where(eq(participants.tastingId, tastingId))
+        : null,
     ]);
     return { ratings: scoredRatings, participants: names };
   });

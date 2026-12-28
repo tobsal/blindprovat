@@ -1,0 +1,62 @@
+import type { OwnWineRating } from "@/api/participant-tasting";
+import type { ResultsWine } from "@/api/tasting-results";
+import { tasteClockLabels } from "@/app/_components/taste-clock-labels";
+import { describeWine, numberFormat } from "@/app/_components/tasting-results";
+import { SCORE_MAX, TASTE_CLOCK_MAX, TASTE_CLOCKS } from "@/domain/rating";
+import { ratingTagLabels } from "./rating-tag-labels";
+
+function describeOwnRating({ rating }: OwnWineRating): string[] {
+  const clocks = TASTE_CLOCKS.flatMap((clock) => {
+    const value = rating[clock];
+    return value === null
+      ? []
+      : [`${tasteClockLabels[clock].name} ${value} av ${TASTE_CLOCK_MAX}`];
+  });
+  const tags = rating.tags.map((tag) => ratingTagLabels[tag]);
+  return [
+    clocks.length > 0 ? `Smakklockor: ${clocks.join(", ")}` : "",
+    tags.length > 0 ? `Smak och doft: ${tags.join(", ")}` : "",
+    rating.guess ? `Min gissning: ${rating.guess}` : "",
+    rating.note ? `Min anteckning: ${rating.note}` : "",
+  ];
+}
+
+function summarizeWine(wine: ResultsWine, own?: OwnWineRating): string {
+  const { details, rating } = wine;
+  const placement = rating ? `Plats ${rating.rank}` : "Ingen placering";
+  const ownScore = own ? `${own.rating.score} av ${SCORE_MAX}` : "inget";
+  const average = rating
+    ? `${numberFormat.format(rating.average)} av ${SCORE_MAX}`
+    : "inga betyg";
+  return [
+    `${placement} · Vin ${wine.blindNumber}: ${details.name}`,
+    [details.producer, details.grape].filter(Boolean).join(", "),
+    describeWine(wine),
+    details.articleNumber ? `Artikelnummer ${details.articleNumber}` : "",
+    `Mitt betyg: ${ownScore}`,
+    `Gruppens snitt: ${average}`,
+    ...(own ? describeOwnRating(own) : []),
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
+// Resultatet som ren text, för att delas eller laddas ner. Tar bara vinerna och
+// inte hela ResultsView, så att andra deltagares namn och poäng aldrig kommer med.
+export function buildResultSummary({
+  tastingName,
+  wines,
+  ownRatings,
+}: {
+  tastingName: string;
+  wines: readonly ResultsWine[];
+  ownRatings: readonly OwnWineRating[];
+}): string {
+  const ownByWine = new Map(ownRatings.map((own) => [own.blindNumber, own]));
+  return [
+    `${tastingName}\nMitt resultat från Blindprovat`,
+    ...wines.map((wine) =>
+      summarizeWine(wine, ownByWine.get(wine.blindNumber)),
+    ),
+  ].join("\n\n");
+}

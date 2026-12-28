@@ -8,6 +8,8 @@ import { LoadingStatus } from "@/app/_components/loading-status";
 import { TastingResults } from "@/app/_components/tasting-results";
 import { SCORE_MAX } from "@/domain/rating";
 import { PollRefresh } from "./poll-refresh";
+import { buildResultSummary } from "./result-summary";
+import { SaveResult } from "./save-result";
 import { WineStateIcon } from "./wine-state-icon";
 
 function statusText(wine: ParticipantWineView): string {
@@ -25,7 +27,8 @@ function statusText(wine: ParticipantWineView): string {
 }
 
 async function TastingOverview() {
-  const { tastingName, status, wines, results } = await getParticipantView();
+  const { tastingName, status, wines, results, ownRatings } =
+    await getParticipantView();
   const wineToRate = wines.find((wine) => wine.state === "open");
 
   return (
@@ -74,7 +77,17 @@ async function TastingOverview() {
           <h2 id="results-heading" className="text-lg font-semibold">
             Resultat
           </h2>
-          <div className="mt-2">
+          {results.wines.some((wine) => wine.rating !== null) && (
+            <SaveResult
+              title={tastingName}
+              text={buildResultSummary({
+                tastingName,
+                wines: results.wines,
+                ownRatings,
+              })}
+            />
+          )}
+          <div className="mt-4">
             <TastingResults results={results} linkOwnWines />
           </div>
         </section>

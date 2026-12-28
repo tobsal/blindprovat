@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { joinTasting } from "@/repositories/participants";
 import { saveRating, type RatingValues } from "@/repositories/ratings";
@@ -6,7 +7,10 @@ import {
   createTestOwners,
   noTasteClocks,
 } from "@/test-support/fixtures";
-import { advanceTastingStatus } from "@/repositories/tastings";
+import {
+  advanceTastingStatus,
+  setShowIndividualScores,
+} from "@/repositories/tastings";
 import { unwrap } from "@/test-support/unwrap";
 import { logInAsAdmin } from "./auth";
 
@@ -177,5 +181,81 @@ test("admin väljer att deltagarna får se allas poäng", async ({
   await expect(scores).toContainText(/Kim.*Barolo Castiglione: 8 av 10/);
   await expect(scores).toContainText(
     /Lisa \(du\).*Barolo Castiglione: 6 av 10/,
+  );
+});
+
+test("deltagaren delar och laddar ner sitt resultat utan andras poäng", async ({
+  context,
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  // Den riktiga delningsmenyn går inte att styra, så det som delas fångas upp.
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "share", {
+      configurable: true,
+      value: async (data: ShareData) => {
+        document.documentElement.dataset.shared = data.text;
+      },
+    });
+  });
+  const { ownerId, tasting, participant, openWineId } =
+    await createLiveTasting(owners);
+  const lisa = unwrap(
+    await joinTasting({ code: tasting.code, displayName: "Lisa" }),
+    "Kunde inte gå med",
+  );
+  // Andras poäng visas på sidan, men ska ändå inte följa med.
+  unwrap(
+    await setShowIndividualScores(ownerId, tasting.id, true),
+    "Kunde inte visa allas poäng",
+  );
+  await saveRating(participant, openWineId, {
+    ...noText,
+    score: 9,
+    note: "Läder och tjära",
+  });
+  await saveRating(lisa.participant, openWineId, {
+    ...noText,
+    score: 6,
+    note: "Mörka körsbär",
+  });
+  await context.addCookies([
+    {
+      name: "participant_session",
+      value: lisa.sessionToken,
+      url: "http://localhost:3000",
+      httpOnly: true,
+      sameSite: "Lax",
+    },
+  ]);
+
+  await page.goto("/tasting");
+  await expect(page.getByRole("heading", { name: "Alla viner" })).toBeVisible();
+  const downloadButton = page.getByRole("button", { name: "Ladda ner" });
+  await expect(downloadButton).toHaveCount(0);
+
+  await advanceTastingStatus(ownerId, tasting.id, "live");
+  await page.reload();
+  await expect(
+    page.getByRole("region", { name: "Deltagarnas betyg" }),
+  ).toContainText("Kim");
+
+  const downloadPromise = page.waitForEvent("download");
+  await downloadButton.click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe("blindprovning.txt");
+  const file = await readFile(await download.path(), "utf8");
+  expect(file).toContain("Barolo Castiglione");
+  expect(file).toContain("Mitt betyg: 6 av 10");
+  expect(file).toContain("Gruppens snitt: 7,5 av 10");
+  expect(file).toContain("Min anteckning: Mörka körsbär");
+  expect(file).not.toContain("Kim");
+  expect(file).not.toContain("9 av 10");
+  expect(file).not.toContain("Läder och tjära");
+
+  await page.getByRole("button", { name: "Dela resultatet" }).click();
+  await expect(page.locator("html")).toHaveAttribute(
+    "data-shared",
+    file.replace("\uFEFF", ""),
   );
 });

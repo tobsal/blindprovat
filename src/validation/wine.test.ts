@@ -16,6 +16,10 @@ describe("wineInputSchema", () => {
       vintage: null,
       price: null,
       articleNumber: null,
+      sweetness: null,
+      body: null,
+      astringency: null,
+      acidity: null,
     });
   });
 
@@ -180,6 +184,28 @@ describe("wineFormSchema", () => {
     expect(
       wineFormSchema.parse({ ...valid, articleNumber: "  " }).articleNumber,
     ).toBeNull();
+  });
+
+  it("gör smakklockor i text till tal och tomma till null", () => {
+    expect(
+      wineFormSchema.parse({
+        ...valid,
+        body: " 12 ",
+        acidity: "1",
+        sweetness: "",
+      }),
+    ).toMatchObject({
+      body: 12,
+      acidity: 1,
+      sweetness: null,
+      astringency: null,
+    });
+  });
+
+  it.each(["0", "13", "7,5", "hög"])("avvisar smakklockan %j", (body) => {
+    expect(messagesFor(wineFormSchema, { ...valid, body })).toEqual([
+      "Välj ett värde mellan 1 och 12 eller lämna tomt",
+    ]);
   });
 
   it("trimmar och kräver namn som vanligt", () => {

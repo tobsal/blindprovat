@@ -1,8 +1,17 @@
 "use client";
 
+import { useState } from "react";
+import { tasteClockLabels } from "@/app/_components/taste-clock-labels";
 import { TextField } from "@/app/_components/text-field";
 import type { WineField } from "@/api/admin-tasting-actions";
 import type { FormState } from "@/api/form-state";
+import {
+  TASTE_CLOCK_MAX,
+  TASTE_CLOCK_MIN,
+  TASTE_CLOCKS,
+  tasteClocksForWineType,
+  type TasteClock,
+} from "@/domain/rating";
 import { WINE_TYPES, type WineType } from "@/domain/wine";
 
 // Fälten delas av formulären för att lägga till och ändra vin.
@@ -44,10 +53,21 @@ const detailFields: TextFieldSpec[] = [
   },
 ];
 
+function tasteClockField(clock: TasteClock): TextFieldSpec {
+  const { name, low, high } = tasteClockLabels[clock];
+  return {
+    field: clock,
+    label: `${name} (valfritt)`,
+    hint: `${TASTE_CLOCK_MIN} = ${low.toLowerCase()}, ${TASTE_CLOCK_MAX} = ${high.toLowerCase()}`,
+    inputMode: "numeric",
+  };
+}
+
 export const wineFieldOrder: WineField[] = [
   nameField.field,
   "type",
   ...detailFields.map(({ field }) => field),
+  ...TASTE_CLOCKS,
 ];
 
 export type WineInputs = Partial<Record<WineField, HTMLInputElement | null>>;
@@ -60,17 +80,33 @@ export function firstInvalidWineField(
 
 // idPrefix håller id:na unika när flera vinformulär finns på sidan.
 // För vintypen registreras första alternativet, som får fokus vid fel.
+// savedValues är vinets uppgifter när ett befintligt vin ändras.
 export function WineFields({
   idPrefix,
-  values,
-  fieldErrors,
+  state,
+  savedValues,
   inputs,
 }: {
   idPrefix: string;
-  values?: Partial<Record<WineField, string>>;
-  fieldErrors?: FormState<WineField>["fieldErrors"];
+  state: FormState<WineField>;
+  savedValues?: Partial<Record<WineField, string>>;
   inputs: React.RefObject<WineInputs>;
 }) {
+  const { fieldErrors } = state;
+  const values = state.values ?? savedValues;
+
+  // Vintypen avgör vilka smakklockor som visas. React återställer formuläret
+  // efter varje svar från servern, så ett val gäller bara för det tillstånd
+  // det gjordes i. Därefter gäller det förifyllda värdet igen.
+  const [picked, setPicked] = useState<{
+    state: FormState<WineField>;
+    type: WineType;
+  } | null>(null);
+  const selectedType =
+    picked?.state === state
+      ? picked.type
+      : WINE_TYPES.find((type) => type === values?.type);
+
   const typeError = fieldErrors?.type?.[0];
   const typeErrorId = `${idPrefix}-type-error`;
 
@@ -121,6 +157,7 @@ export function WineFields({
                 name="type"
                 value={type}
                 defaultChecked={values?.type === type}
+                onChange={() => setPicked({ state, type })}
                 className="size-5 accent-primary"
               />
               {wineTypeLabels[type]}
@@ -134,6 +171,26 @@ export function WineFields({
         )}
       </fieldset>
       {detailFields.map(renderTextField)}
+      {selectedType && (
+        <fieldset
+          aria-describedby={`${idPrefix}-clocks-hint`}
+          className="flex flex-col gap-4"
+        >
+          <legend className="font-medium">
+            Smakklockor enligt Systembolaget
+          </legend>
+          <p
+            id={`${idPrefix}-clocks-hint`}
+            className="text-sm text-on-surface-variant"
+          >
+            Facit som deltagarna får se efter avslöjandet. Värdena står på
+            vinets sida hos Systembolaget.
+          </p>
+          {tasteClocksForWineType(selectedType)
+            .map(tasteClockField)
+            .map(renderTextField)}
+        </fieldset>
+      )}
     </>
   );
 }

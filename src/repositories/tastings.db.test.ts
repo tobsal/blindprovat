@@ -336,6 +336,27 @@ describe("viner", () => {
     );
   });
 
+  it("sparar bara smakklockor som hör till vintypen", async () => {
+    const ownerId = owners.createOwnerId();
+    const tasting = await createTasting(ownerId, { name: "Klockor" });
+    const clocks = { sweetness: 2, body: 10, astringency: 11, acidity: 9 };
+    const { wine } = unwrap(
+      await addWine(ownerId, tasting.id, { ...sampleWine, ...clocks }),
+      "Kunde inte lägga till vin",
+    );
+    expect(wine).toMatchObject({ ...clocks, sweetness: null });
+
+    const updated = unwrap(
+      await updateWine(ownerId, wine.id, {
+        ...sampleWine,
+        ...clocks,
+        type: "white",
+      }),
+      "Kunde inte ändra vinet",
+    );
+    expect(updated.wine).toMatchObject({ ...clocks, astringency: null });
+  });
+
   it("skickar ingen vininformation till deltagare före avslöjandet", async () => {
     const ownerId = owners.createOwnerId();
     const tasting = await createTasting(ownerId, { name: "Blint" });

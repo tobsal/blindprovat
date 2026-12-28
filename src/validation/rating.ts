@@ -15,8 +15,9 @@ import { optionalText } from "./optional-text";
 const scoreMessage = `Välj ett betyg mellan ${SCORE_MIN} och ${SCORE_MAX}`;
 const tasteClockMessage = `Välj ett värde mellan ${TASTE_CLOCK_MIN} och ${TASTE_CLOCK_MAX} eller lämna tomt`;
 
-// Smakklockorna är frivilliga. null betyder inte angivet.
-const tasteClock = z
+// Smakklockorna är frivilliga. null betyder inte angivet. Samma regel gäller
+// deltagarens betyg och Systembolagets värden på vinet.
+export const tasteClock = z
   .number({ error: tasteClockMessage })
   .int(tasteClockMessage)
   .min(TASTE_CLOCK_MIN, tasteClockMessage)

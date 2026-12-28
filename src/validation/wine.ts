@@ -9,6 +9,7 @@ import {
   WINE_TYPES,
 } from "@/domain/wine";
 import { optionalText } from "./optional-text";
+import { tasteClock } from "./rating";
 
 const priceMessage = `Ange ett pris i hela kronor, mellan ${PRICE_MIN} och ${PRICE_MAX}`;
 
@@ -60,6 +61,10 @@ export const wineInputSchema = z.object({
     .regex(ARTICLE_NUMBER_PATTERN, articleNumberMessage)
     .nullish()
     .transform((value) => value ?? null),
+  sweetness: tasteClock,
+  body: tasteClock,
+  astringency: tasteClock,
+  acidity: tasteClock,
 });
 
 export type WineInput = z.infer<typeof wineInputSchema>;
@@ -89,6 +94,10 @@ export const wineFormSchema = wineInputSchema.extend({
     articleNumberFromForm,
     wineInputSchema.shape.articleNumber,
   ),
+  sweetness: z.preprocess(numberFromForm, tasteClock),
+  body: z.preprocess(numberFromForm, tasteClock),
+  astringency: z.preprocess(numberFromForm, tasteClock),
+  acidity: z.preprocess(numberFromForm, tasteClock),
 });
 
 // Blindnumret kommer från sökvägen eller formuläret. Ett ogiltigt nummer ska

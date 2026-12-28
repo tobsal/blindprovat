@@ -2,7 +2,12 @@ import Link from "next/link";
 import type { ParticipantWineDetail } from "@/api/participant-wine";
 import { tasteClockLabels } from "@/app/_components/taste-clock-labels";
 import { describeWine } from "@/app/_components/tasting-results";
-import { SCORE_MAX, TASTE_CLOCK_MAX, TASTE_CLOCKS } from "@/domain/rating";
+import {
+  SCORE_MAX,
+  TASTE_CLOCK_MAX,
+  TASTE_CLOCKS,
+  type TasteClock,
+} from "@/domain/rating";
 import { appearanceTagLabels, ratingTagLabels } from "../../rating-tag-labels";
 
 type Props = Pick<ParticipantWineDetail, "blindNumber" | "rating"> & {
@@ -18,15 +23,29 @@ function Field({ label, value }: { label: string; value: string }) {
   );
 }
 
-function OwnRating({ rating }: Pick<Props, "rating">) {
+// Det egna värdet bredvid Systembolagets. Klockor där båda saknas visas inte.
+function describeClock(
+  clock: TasteClock,
+  own: number | null,
+  systembolaget: number | null,
+): string[] {
+  if (own === null && systembolaget === null) return [];
+  const { name } = tasteClockLabels[clock];
+  const ownText =
+    own === null
+      ? `${name}: inte angivet`
+      : `${name} ${own} av ${TASTE_CLOCK_MAX}`;
+  return systembolaget === null
+    ? [ownText]
+    : [`${ownText} (Systembolaget: ${systembolaget})`];
+}
+
+function OwnRating({ rating, details }: Pick<Props, "rating" | "details">) {
   if (!rating) return <p>Du betygsatte inte det här vinet.</p>;
 
-  const clocks = TASTE_CLOCKS.flatMap((clock) => {
-    const value = rating[clock];
-    return value === null
-      ? []
-      : [`${tasteClockLabels[clock].name} ${value} av ${TASTE_CLOCK_MAX}`];
-  });
+  const clocks = TASTE_CLOCKS.flatMap((clock) =>
+    describeClock(clock, rating[clock], details[clock]),
+  );
 
   return (
     <dl className="divide-y divide-outline-variant overflow-hidden rounded-2xl bg-surface-low">
@@ -71,7 +90,7 @@ export function WineReview({ blindNumber, details, rating }: Props) {
       <h1 className="text-2xl font-semibold wrap-anywhere">{details.name}</h1>
       <p className="text-on-surface-variant">{describeWine({ details })}</p>
       <h2 className="mt-6 mb-2 text-lg font-semibold">Ditt betyg</h2>
-      <OwnRating rating={rating} />
+      <OwnRating rating={rating} details={details} />
     </>
   );
 }

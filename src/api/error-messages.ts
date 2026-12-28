@@ -4,13 +4,34 @@ import type { RepositoryError } from "@/repositories/result";
 export const tastingNotFoundMessage =
   "Provningen finns inte, eller så har du inte åtkomst till den.";
 
-// not_found ger alltid samma text. Vad invalid_state betyder beror på vad som
+// Ett saknat vin och ett vin i någon annans provning ger samma svar (princip 14).
+export const adminWineNotFoundMessage =
+  "Vinet finns inte längre. Ladda om sidan.";
+
+// Vid invalid_state har sidan oftast blivit inaktuell, till exempel för att
+// provningen startats i en annan flik. Vad som inte gick beror på vad som
 // försöktes, så anroparen anger den texten.
+function invalidState(message: string): string {
+  return `${message} Ladda om sidan för att se aktuell status.`;
+}
+
 export function messageForRepositoryError(
   error: RepositoryError,
   invalidStateMessage: string,
 ): string {
-  return error === "not_found" ? tastingNotFoundMessage : invalidStateMessage;
+  return error === "not_found"
+    ? tastingNotFoundMessage
+    : invalidState(invalidStateMessage);
+}
+
+// Som ovan, för åtgärder på ett enskilt vin.
+export function messageForWineError(
+  error: RepositoryError,
+  invalidStateMessage: string,
+): string {
+  return error === "not_found"
+    ? adminWineNotFoundMessage
+    : invalidState(invalidStateMessage);
 }
 
 // En saknad, felskriven och avslöjad provning ger samma svar vid anslutning.

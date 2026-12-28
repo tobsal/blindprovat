@@ -350,6 +350,33 @@ test("admin öppnar och stänger viner och deltagaren ser det utan omladdning", 
   await participantContext.close();
 });
 
+test("bekräftelser visas inte igen när admin kommer tillbaka till provningen", async ({
+  context,
+  page,
+}) => {
+  await logInAsAdmin(context, owners.createOwnerId());
+  await page.goto("/admin/tastings/new");
+  await page.getByLabel("Namn på provningen").fill("Tillbaka igen");
+  await page.getByRole("button", { name: "Skapa provning" }).click();
+  await page.getByLabel("Namn", { exact: true }).fill("Barolo");
+  await page.getByLabel("Rött", { exact: true }).check();
+  await page.getByRole("button", { name: "Lägg till vin" }).click();
+  await expect(toast(page, "Vin 1 är tillagt.")).toBeVisible();
+  await page.getByRole("button", { name: "Starta provningen" }).click();
+  await page.getByRole("button", { name: "Öppna Vin 1" }).click();
+  await expect(toast(page, "Vin 1 är öppet för betyg.")).toBeVisible();
+  const toasts = page.getByRole("button", { name: "Stäng meddelandet" });
+  await expect(toasts).toHaveCount(0, { timeout: 15_000 });
+
+  await page.getByRole("link", { name: "Till dina provningar" }).click();
+  await page.getByRole("link", { name: /Tillbaka igen/ }).click();
+
+  // Hade gamla bekräftelser visats igen skulle det nu finnas fler än en.
+  await page.getByRole("button", { name: "Stäng Vin 1" }).click();
+  await expect(toast(page, "Vin 1 är stängt för betyg.")).toBeVisible();
+  await expect(toasts).toHaveCount(1);
+});
+
 test("admin tar bort en provning efter bekräftelse", async ({
   context,
   page,

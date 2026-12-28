@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useActionState } from "react";
 import { FormError } from "@/app/_components/form-error";
 import { keepInputOnFailure } from "@/app/_components/keep-input-on-failure";
 import { useToast } from "@/app/_components/toast";
@@ -31,15 +31,15 @@ export function WineOpenToggle({
   blindNumber: number;
   isOpen: boolean;
 }) {
+  const showToast = useToast();
   const [state, formAction, isPending] = useActionState(
-    keepInputOnFailure(() => setWineOpenAction(wineId, !isOpen), []),
+    keepInputOnFailure(async () => {
+      const result = await setWineOpenAction(wineId, !isOpen);
+      if (result.message) showToast(result.message);
+      return result;
+    }, []),
     initialState,
   );
-  const showToast = useToast();
-
-  useEffect(() => {
-    if (state.message) showToast(state.message);
-  }, [state, showToast]);
 
   return (
     <form action={formAction} className="mt-2 flex flex-col gap-2">

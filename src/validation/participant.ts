@@ -47,4 +47,8 @@ export const sessionTokenSchema = z
   .string()
   .regex(new RegExp(`^[A-Za-z0-9_-]{${sessionTokenLength}}$`));
 
+// Query-parametern som startsidan får när en deltagares session inte längre
+// gäller.
+export const sessionEndedParamSchema = z.literal("ended");
+
 export type JoinTastingInput = z.infer<typeof joinTastingInputSchema>;

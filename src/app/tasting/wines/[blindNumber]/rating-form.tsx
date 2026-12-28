@@ -226,6 +226,7 @@ export function RatingForm({
   // extra rendering efteråt.
   if (isOpen && !seenOpen) setSeenOpen(true);
 
+  const showToast = useToast();
   const action = useMemo(() => {
     const save = keepInputOnFailure(
       saveRatingAction.bind(null, String(blindNumber)),
@@ -235,18 +236,17 @@ export function RatingForm({
       const result = await save(previous, formData);
       // Bara en lyckad sparning har ett meddelande. Det som ändrats medan
       // sparningen pågick räknas fortfarande som osparat.
-      if (result.message) setSaved(draftFromFormData(formData));
+      if (result.message) {
+        setSaved(draftFromFormData(formData));
+        // Visas här och inte i en effekt. Next döljer sidan vid navigering i
+        // stället för att avmontera den, och kör om effekterna när den visas
+        // igen. Då skulle en gammal bekräftelse visas en gång till.
+        showToast(result.message);
+      }
       return result;
     };
-  }, [blindNumber]);
+  }, [blindNumber, showToast]);
   const [state, formAction, isPending] = useActionState(action, initialState);
-  const showToast = useToast();
-
-  // Varje sparning ger ett nytt state, så en andra sparning bekräftas igen
-  // även om texten är densamma.
-  useEffect(() => {
-    if (state.message) showToast(state.message);
-  }, [state, showToast]);
 
   const firstScoreButton = useRef<HTMLButtonElement>(null);
   const firstClockButtons = useRef<

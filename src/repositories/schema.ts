@@ -22,6 +22,7 @@ import {
   SCORE_MIN,
   TASTE_CLOCK_MAX,
   TASTE_CLOCK_MIN,
+  type AppearanceTag,
   type RatingTag,
 } from "@/domain/rating";
 import { TASTING_NAME_MAX, TASTING_STATUSES } from "@/domain/tasting";
@@ -123,6 +124,11 @@ export const ratings = pgTable(
     tags: text()
       .array()
       .$type<RatingTag[]>()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    appearance: text()
+      .array()
+      .$type<AppearanceTag[]>()
       .notNull()
       .default(sql`'{}'::text[]`),
     guess: varchar({ length: GUESS_MAX }),

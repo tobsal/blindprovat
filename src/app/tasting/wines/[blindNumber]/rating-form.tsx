@@ -11,24 +11,33 @@ import { TextField } from "@/app/_components/text-field";
 import { useToast } from "@/app/_components/toast";
 import { useFocusOnChange } from "@/app/_components/use-focus-on-change";
 import {
+  APPEARANCE_TAGS,
   hasUnsavedRatingChanges,
   keepTasteClocksForWineType,
   MAX_TAGS,
   NOTE_MAX,
-  RATING_TAGS,
+  RATING_TAG_GROUPS,
   SCORE_MAX,
   SCORE_MIN,
   TASTE_CLOCK_MAX,
   TASTE_CLOCK_MIN,
   TASTE_CLOCKS,
   tasteClocksForWineType,
+  type AppearanceTag,
   type RatingDraft,
   type RatingTag,
+  type RatingTagGroup,
   type TasteClock,
   type TasteClockValues,
 } from "@/domain/rating";
 import type { WineType } from "@/domain/wine";
-import { ratingTagLabels } from "../../rating-tag-labels";
+import {
+  appearanceTagLabels,
+  ratingTagGroupLabels,
+  ratingTagLabels,
+} from "../../rating-tag-labels";
+import { CheckIcon } from "./check-icon";
+import { TagSection } from "./tag-section";
 import { WineNavigation } from "./wine-navigation";
 
 const initialState: FormState<RatingField> = {};
@@ -40,6 +49,12 @@ const clockValues = Array.from(
   { length: TASTE_CLOCK_MAX - TASTE_CLOCK_MIN + 1 },
   (_, index) => TASTE_CLOCK_MIN + index,
 );
+const ratingTagGroups = (
+  Object.keys(RATING_TAG_GROUPS) as RatingTagGroup[]
+).map((group) => ({
+  heading: ratingTagGroupLabels[group],
+  tags: RATING_TAG_GROUPS[group],
+}));
 const noClocks: TasteClockValues = {
   sweetness: null,
   body: null,
@@ -51,6 +66,7 @@ const emptyDraft: RatingDraft = {
   score: null,
   note: null,
   tags: [],
+  appearance: [],
   guess: null,
 };
 
@@ -67,6 +83,7 @@ function draftFromFormData(formData: FormData): RatingDraft {
     note: text("note"),
     // Fälten fylls av formuläret självt med giltiga taggar.
     tags: formData.getAll("tags") as RatingTag[],
+    appearance: formData.getAll("appearance") as AppearanceTag[],
     guess: text("guess"),
   };
 }
@@ -80,30 +97,13 @@ type Props = {
         score: number | null;
         note: string | null;
         tags: RatingTag[];
+        appearance: AppearanceTag[];
         guess: string | null;
       } & TasteClockValues)
     | null;
   previousBlindNumber: number | null;
   nextBlindNumber: number | null;
 };
-
-function CheckIcon() {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M20 6 9 17l-5-5" />
-    </svg>
-  );
-}
 
 const selectedButtonClass =
   "border-primary bg-primary text-on-primary hover:not-disabled:bg-primary-hover active:not-disabled:bg-primary-pressed";
@@ -204,6 +204,9 @@ export function RatingForm({
       : noClocks,
   );
   const [tags, setTags] = useState<RatingTag[]>(initial?.tags ?? []);
+  const [appearance, setAppearance] = useState<AppearanceTag[]>(
+    initial?.appearance ?? [],
+  );
   const [guess, setGuess] = useState(initial?.guess ?? "");
   const [note, setNote] = useState(initial?.note ?? "");
   const [saved, setSaved] = useState<RatingDraft>(initial ?? emptyDraft);
@@ -216,6 +219,7 @@ export function RatingForm({
       score,
       note,
       tags,
+      appearance,
       guess,
     },
   );
@@ -267,14 +271,6 @@ export function RatingForm({
     else if (state.fieldErrors?.note) noteInput.current?.focus();
   });
 
-  function toggleTag(tag: RatingTag) {
-    setTags((current) =>
-      current.includes(tag)
-        ? current.filter((t) => t !== tag)
-        : [...current, tag],
-    );
-  }
-
   const navigation = (
     <WineNavigation
       previousBlindNumber={previousBlindNumber}
@@ -295,9 +291,7 @@ export function RatingForm({
     );
   }
 
-  const tagLimitReached = tags.length >= MAX_TAGS;
   const scoreError = state.fieldErrors?.score?.[0];
-  const tagsError = state.fieldErrors?.tags?.[0];
 
   return (
     <>
@@ -322,10 +316,6 @@ export function RatingForm({
               value={clocks[clock] ?? ""}
             />
           ))}
-          {tags.map((tag) => (
-            <input key={tag} type="hidden" name="tags" value={tag} />
-          ))}
-
           <div
             role="group"
             aria-labelledby="score-heading"
@@ -399,47 +389,27 @@ export function RatingForm({
             ))}
           </section>
 
-          <div
-            role="group"
-            aria-labelledby="tags-heading"
-            aria-describedby={tagsError ? "tags-hint tags-error" : "tags-hint"}
-            className="flex flex-col gap-2"
-          >
-            <h2 id="tags-heading" className="font-medium">
-              Smak och doft
-            </h2>
-            <p id="tags-hint" className="text-sm text-on-surface-variant">
-              Välj högst {MAX_TAGS}.
-              {tagLimitReached && " Du har valt så många du kan."}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {RATING_TAGS.map((tag) => {
-                const selected = tags.includes(tag);
-                return (
-                  <button
-                    key={tag}
-                    type="button"
-                    aria-pressed={selected}
-                    disabled={!selected && tagLimitReached}
-                    onClick={() => toggleTag(tag)}
-                    className={`flex min-h-11 items-center gap-2 rounded-lg border px-4 font-medium transition-colors disabled:opacity-50 motion-reduce:transition-none ${
-                      selected
-                        ? "border-primary bg-primary text-on-primary hover:not-disabled:bg-primary-hover active:not-disabled:bg-primary-pressed"
-                        : "border-outline text-on-surface-variant hover:not-disabled:bg-surface-high active:not-disabled:bg-surface-highest"
-                    }`}
-                  >
-                    {selected && <CheckIcon />}
-                    {ratingTagLabels[tag]}
-                  </button>
-                );
-              })}
-            </div>
-            {tagsError && (
-              <p id="tags-error" className="text-error">
-                <strong>Fel:</strong> {tagsError}
-              </p>
-            )}
-          </div>
+          <TagSection
+            name="appearance"
+            heading="Utseende (valfritt)"
+            hint="Färg och klarhet. Välj så många du vill."
+            groups={[{ heading: null, tags: APPEARANCE_TAGS }]}
+            labels={appearanceTagLabels}
+            selected={appearance}
+            onChange={setAppearance}
+            error={state.fieldErrors?.appearance?.[0]}
+          />
+          <TagSection
+            name="tags"
+            heading="Doft och smak (valfritt)"
+            hint={`Välj högst ${MAX_TAGS}.`}
+            groups={ratingTagGroups}
+            labels={ratingTagLabels}
+            selected={tags}
+            onChange={setTags}
+            maxSelected={MAX_TAGS}
+            error={state.fieldErrors?.tags?.[0]}
+          />
 
           <TextField
             ref={guessInput}

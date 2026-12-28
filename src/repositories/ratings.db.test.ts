@@ -24,6 +24,7 @@ const values: RatingValues = {
   score: 7,
   note: "Körsbär och tjära",
   tags: ["fruity", "earthy"],
+  appearance: ["deep", "mature"],
   guess: "Nebbiolo",
   sweetness: null,
   body: 9,

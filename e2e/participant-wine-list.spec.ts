@@ -67,6 +67,7 @@ test("ett betygsatt vin visar det egna betyget", async ({ context, page }) => {
       score: 8,
       note: null,
       tags: [],
+      appearance: [],
       guess: null,
       ...noTasteClocks,
     }),

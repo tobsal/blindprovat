@@ -59,13 +59,21 @@ export async function joinTastingAction(
 // det som valts med knappar finns kvar i formuläret.
 const ratingTextFields = ["note", "guess"] as const;
 export type RatingField =
-  "score" | "tags" | TasteClock | (typeof ratingTextFields)[number];
+  | "score"
+  | "tags"
+  | "appearance"
+  | TasteClock
+  | (typeof ratingTextFields)[number];
 
 // Tomt fält betyder inget värde. Text som inte är ett tal blir NaN, så att
 // valideringen ger sitt felmeddelande.
 function numberFromForm(formData: FormData, field: string): number | undefined {
   const value = formData.get(field);
   return typeof value === "string" && value !== "" ? Number(value) : undefined;
+}
+
+function stringsFromForm(formData: FormData, field: string): string[] {
+  return formData.getAll(field).filter((value) => typeof value === "string");
 }
 
 export async function saveRatingAction(
@@ -84,7 +92,8 @@ export async function saveRatingAction(
     ...Object.fromEntries(
       TASTE_CLOCKS.map((clock) => [clock, numberFromForm(formData, clock)]),
     ),
-    tags: formData.getAll("tags").filter((tag) => typeof tag === "string"),
+    tags: stringsFromForm(formData, "tags"),
+    appearance: stringsFromForm(formData, "appearance"),
   });
   if (!parsed.success) {
     return { fieldErrors: z.flattenError(parsed.error).fieldErrors, values };

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  APPEARANCE_TAGS,
   GUESS_MAX,
   MAX_TAGS,
   NOTE_MAX,
@@ -36,6 +37,12 @@ export const ratingInputSchema = z.object({
   tags: z
     .array(z.enum(RATING_TAGS, { error: "Välj bland taggarna i listan" }))
     .max(MAX_TAGS, `Du kan välja högst ${MAX_TAGS} taggar`)
+    .refine((tags) => new Set(tags).size === tags.length, {
+      error: "Varje tagg kan bara väljas en gång",
+    })
+    .default([]),
+  appearance: z
+    .array(z.enum(APPEARANCE_TAGS, { error: "Välj bland taggarna i listan" }))
     .refine((tags) => new Set(tags).size === tags.length, {
       error: "Varje tagg kan bara väljas en gång",
     })

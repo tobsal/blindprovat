@@ -68,6 +68,7 @@ export async function getParticipantWine(
           score: rating.score,
           note: rating.note,
           tags: rating.tags,
+          appearance: rating.appearance,
           guess: rating.guess,
           sweetness: rating.sweetness,
           body: rating.body,

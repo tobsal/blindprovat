@@ -6,23 +6,44 @@ export const SCORE_MAX = 10;
 export const NOTE_MAX = 500;
 export const GUESS_MAX = 100;
 
-// Doft och smak, ordnade som i WSET: först druvans egna (primära), sedan
-// från fat och jäst (sekundära), sist från mognad (tertiära). Struktur
+// Doft och smak, grupperade ungefär som i WSET: först druvans egna (primära),
+// sedan från fat och jäst (sekundära), sist från mognad (tertiära). Struktur
 // (sötma, syra, strävhet, fyllighet) bedöms med smakklockorna i stället.
-export const RATING_TAGS = [
-  "fruity",
-  "floral",
-  "spicy",
-  "herbal",
-  "mineral",
-  "oaky",
-  "bready",
-  "earthy",
+export const RATING_TAG_GROUPS = {
+  fruit: [
+    "fruity",
+    "citrus",
+    "orchard_fruit",
+    "stone_fruit",
+    "tropical_fruit",
+    "red_berries",
+    "dark_berries",
+  ],
+  floralSpiceMineral: ["floral", "herbal", "spicy", "pepper", "mineral"],
+  oakYeast: ["oaky", "vanilla", "toasted", "smoky", "bready"],
+  maturity: ["dried_fruit", "nutty", "honey", "leather", "earthy"],
+} as const;
+
+export type RatingTagGroup = keyof typeof RATING_TAG_GROUPS;
+export type RatingTag = (typeof RATING_TAG_GROUPS)[RatingTagGroup][number];
+
+export const RATING_TAGS: readonly RatingTag[] =
+  Object.values(RATING_TAG_GROUPS).flat();
+
+export const MAX_TAGS = 8;
+
+// Utseende: färgdjup, klarhet och färgton. Samma för alla vintyper.
+export const APPEARANCE_TAGS = [
+  "pale",
+  "medium",
+  "deep",
+  "clear",
+  "cloudy",
+  "youthful",
+  "mature",
 ] as const;
 
-export type RatingTag = (typeof RATING_TAGS)[number];
-
-export const MAX_TAGS = 5;
+export type AppearanceTag = (typeof APPEARANCE_TAGS)[number];
 
 // Smakklockor som Systembolagets, med samma skala.
 export const TASTE_CLOCKS = [
@@ -71,6 +92,7 @@ export type RatingDraft = TasteClockValues & {
   score: number | null;
   note: string | null;
   tags: readonly RatingTag[];
+  appearance: readonly AppearanceTag[];
   guess: string | null;
 };
 
@@ -80,8 +102,15 @@ function comparableText(text: string | null): string {
   return (text ?? "").replace(/\r\n/g, "\n").trim();
 }
 
-// Om formuläret skiljer sig från det sparade betyget. Taggarnas ordning
-// spelar ingen roll.
+// Ordningen spelar ingen roll. Varje tagg finns högst en gång.
+function hasSameTags<Tag extends string>(
+  a: readonly Tag[],
+  b: readonly Tag[],
+): boolean {
+  return a.length === b.length && a.every((tag) => b.includes(tag));
+}
+
+// Om formuläret skiljer sig från det sparade betyget.
 export function hasUnsavedRatingChanges(
   saved: RatingDraft,
   draft: RatingDraft,
@@ -89,8 +118,8 @@ export function hasUnsavedRatingChanges(
   return (
     saved.score !== draft.score ||
     TASTE_CLOCKS.some((clock) => saved[clock] !== draft[clock]) ||
-    saved.tags.length !== draft.tags.length ||
-    saved.tags.some((tag) => !draft.tags.includes(tag)) ||
+    !hasSameTags(saved.tags, draft.tags) ||
+    !hasSameTags(saved.appearance, draft.appearance) ||
     comparableText(saved.note) !== comparableText(draft.note) ||
     comparableText(saved.guess) !== comparableText(draft.guess)
   );

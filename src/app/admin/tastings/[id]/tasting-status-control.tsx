@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { FormError } from "@/app/_components/form-error";
 import { keepInputOnFailure } from "@/app/_components/keep-input-on-failure";
 import { useToast } from "@/app/_components/toast";
+import { useFocusOnChange } from "@/app/_components/use-focus-on-change";
 import {
   revealTastingAction,
   startTastingAction,
@@ -44,20 +45,20 @@ export function TastingStatusControl({
   const confirmText = useRef<HTMLParagraphElement>(null);
 
   // Efter start försvinner startknappen, så fokus flyttas till nästa steg.
-  useEffect(() => {
+  useFocusOnChange(startState, () => {
     if (startState.message) revealButton.current?.focus();
-  }, [startState]);
+  });
 
   // Efter avslut försvinner knapparna, så fokus flyttas till resultatet
   // (results-heading i page.tsx), som renderas i samma uppdatering.
-  useEffect(() => {
+  useFocusOnChange(revealState, () => {
     if (!revealState.message) return;
     document.getElementById("results-heading")?.focus();
-  }, [revealState]);
+  });
 
-  useEffect(() => {
+  useFocusOnChange(isConfirming, () => {
     if (isConfirming) confirmText.current?.focus();
-  }, [isConfirming]);
+  });
 
   function cancelReveal() {
     setIsConfirming(false);

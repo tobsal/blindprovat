@@ -80,6 +80,7 @@ test("deltagaren ser resultatet med smeknamn och eget betyg när provningen avsl
     ...noText,
     score: 6,
     note: "Mörka körsbär",
+    body: 8,
   });
   await context.addCookies([
     {
@@ -101,6 +102,7 @@ test("deltagaren ser resultatet med smeknamn och eget betyg när provningen avsl
   await page.goto("/tasting/wines/1");
   await expect(page.getByRole("button", { name: "Spara betyg" })).toBeVisible();
   await expect(page.locator("body")).not.toContainText("Barolo Castiglione");
+  await expect(page.locator("body")).not.toContainText("Systembolaget:");
   await page.goto("/tasting");
 
   await advanceTastingStatus(ownerId, tasting.id, "live");
@@ -111,6 +113,9 @@ test("deltagaren ser resultatet med smeknamn och eget betyg när provningen avsl
   await expect(results).toContainText("Barolo Castiglione");
   await expect(results).toContainText("Ditt betyg: 6 av 10");
   await expect(results).toContainText("Artikelnummer 262708");
+  await expect(results).toContainText(
+    "Enligt Systembolaget (av 12): Fyllighet 10 · Strävhet 11 · Fruktsyra 9",
+  );
   const systembolagetLink = results.getByRole("link", {
     name: "Hitta vinet på Systembolaget (öppnas i ny flik)",
   });
@@ -131,6 +136,12 @@ test("deltagaren ser resultatet med smeknamn och eget betyg när provningen avsl
   ).toBeVisible();
   await expect(page.getByText("6 av 10", { exact: true })).toBeVisible();
   await expect(page.getByText("Mörka körsbär")).toBeVisible();
+  await expect(
+    page.getByText("Fyllighet 8 av 12 (Systembolaget: 10)"),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Strävhet: inte angivet (Systembolaget: 11)"),
+  ).toBeVisible();
   await expect(page.getByRole("button", { name: "Spara betyg" })).toHaveCount(
     0,
   );

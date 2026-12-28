@@ -53,12 +53,7 @@ export function AddWineForm({ tastingId }: { tastingId: string }) {
       </h3>
       {state.formError && <FormError>{state.formError}</FormError>}
       {hasFieldErrors && <FormError>Rätta de markerade fälten.</FormError>}
-      <WineFields
-        idPrefix="wine"
-        values={state.values}
-        fieldErrors={state.fieldErrors}
-        inputs={inputs}
-      />
+      <WineFields idPrefix="wine" state={state} inputs={inputs} />
       <button
         type="submit"
         disabled={isPending}

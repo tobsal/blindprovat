@@ -19,6 +19,10 @@ export const sampleWine: NewWine = {
   vintage: 2019,
   price: 450,
   articleNumber: "262708",
+  sweetness: null,
+  body: 10,
+  astringency: 11,
+  acidity: 9,
 };
 
 // Ett betyg utan smakklockor.

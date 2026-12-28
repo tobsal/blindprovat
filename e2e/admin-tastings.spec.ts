@@ -1,5 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
-import { createTestOwners } from "@/test-support/fixtures";
+import { joinTasting } from "@/repositories/participants";
+import { saveRating } from "@/repositories/ratings";
+import { listWinesForParticipant } from "@/repositories/wines";
+import { createTestOwners, noTasteClocks } from "@/test-support/fixtures";
+import { unwrap } from "@/test-support/unwrap";
 import { logInAsAdmin } from "./auth";
 
 const owners = createTestOwners();
@@ -244,6 +248,84 @@ test("admin ändrar och tar bort viner innan provningen startar", async ({
   await expect(
     page.getByRole("button", { name: /^(Ändra|Ta bort) Vin/ }),
   ).toHaveCount(0);
+});
+
+test("admin fyller i Systembolagets smakklockor och ser dem i resultatet", async ({
+  context,
+  page,
+}) => {
+  const ownerId = owners.createOwnerId();
+  await logInAsAdmin(context, ownerId);
+  await page.goto("/admin/tastings/new");
+  await page.getByLabel("Namn på provningen").fill("Facit");
+  await page.getByRole("button", { name: "Skapa provning" }).click();
+
+  const addForm = page.getByRole("form", { name: "Lägg till vin" });
+  const clocks = addForm.getByRole("group", {
+    name: "Smakklockor enligt Systembolaget",
+  });
+  await addForm.getByLabel("Namn", { exact: true }).fill("Barolo");
+  await expect(clocks).toHaveCount(0);
+
+  // Vintypen styr vilka klockor som går att fylla i.
+  await addForm.getByLabel("Vitt", { exact: true }).check();
+  await expect(clocks.getByLabel("Sötma (valfritt)")).toBeVisible();
+  await expect(clocks.getByLabel("Strävhet (valfritt)")).toHaveCount(0);
+  await addForm.getByLabel("Rött", { exact: true }).check();
+  await expect(clocks.getByLabel("Sötma (valfritt)")).toHaveCount(0);
+
+  const body = clocks.getByLabel("Fyllighet (valfritt)");
+  await body.fill("13");
+  await clocks.getByLabel("Strävhet (valfritt)").fill("11");
+  await addForm.getByRole("button", { name: "Lägg till vin" }).click();
+  await expect(body).toBeFocused();
+  await expect(body).toHaveValue("13");
+  await expect(body).toHaveAccessibleDescription(
+    /Fel: Välj ett värde mellan 1 och 12 eller lämna tomt/,
+  );
+  await body.fill("10");
+  await addForm.getByRole("button", { name: "Lägg till vin" }).click();
+  await expect(toast(page, "Vin 1 är tillagt.")).toBeVisible();
+  // Formuläret är tomt igen, så ingen vintyp är vald.
+  await expect(clocks).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Ändra Vin 1" }).click();
+  const editForm = page.getByRole("form", { name: "Ändra Vin 1" });
+  await expect(editForm.getByLabel("Fyllighet (valfritt)")).toHaveValue("10");
+  await editForm.getByLabel("Fyllighet (valfritt)").fill("9");
+  await editForm.getByRole("button", { name: "Spara" }).click();
+  await expect(toast(page, "Vin 1 är ändrat.")).toBeVisible();
+
+  const code = await page.getByTestId("tasting-code").innerText();
+  await page.getByRole("button", { name: "Starta provningen" }).click();
+  await page.getByRole("button", { name: "Öppna Vin 1" }).click();
+  await expect(toast(page, "Vin 1 är öppet för betyg.")).toBeVisible();
+
+  const { participant } = unwrap(
+    await joinTasting({
+      code: code.replace("-", ""),
+      displayName: "Kim",
+    }),
+    "Kunde inte gå med",
+  );
+  const [wine] = await listWinesForParticipant(participant);
+  unwrap(
+    await saveRating(participant, wine.id, {
+      score: 7,
+      note: null,
+      tags: [],
+      appearance: [],
+      guess: null,
+      ...noTasteClocks,
+    }),
+    "Kunde inte spara betyget",
+  );
+
+  await page.getByRole("button", { name: "Avsluta och avslöja" }).click();
+  await page.getByRole("button", { name: "Ja, avsluta" }).click();
+  await expect(page.getByRole("region", { name: "Resultat" })).toContainText(
+    "Enligt Systembolaget (av 12): Fyllighet 9 · Strävhet 11",
+  );
 });
 
 test("okänd eller ogiltig provning ger samma sida", async ({

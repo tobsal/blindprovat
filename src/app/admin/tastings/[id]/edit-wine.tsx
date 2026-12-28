@@ -33,6 +33,10 @@ function formValuesFor(wine: AdminWine): Partial<Record<WineField, string>> {
     vintage: wine.vintage?.toString() ?? "",
     price: wine.price?.toString() ?? "",
     articleNumber: wine.articleNumber ?? "",
+    sweetness: wine.sweetness?.toString() ?? "",
+    body: wine.body?.toString() ?? "",
+    astringency: wine.astringency?.toString() ?? "",
+    acidity: wine.acidity?.toString() ?? "",
   };
 }
 
@@ -134,8 +138,8 @@ function EditWineForm({
       {hasFieldErrors && <FormError>Rätta de markerade fälten.</FormError>}
       <WineFields
         idPrefix={id}
-        values={state.values ?? formValuesFor(wine)}
-        fieldErrors={state.fieldErrors}
+        state={state}
+        savedValues={formValuesFor(wine)}
         inputs={inputs}
       />
       <div className="flex flex-wrap gap-3">

@@ -4,7 +4,12 @@ import type {
   ResultsWine,
 } from "@/api/tasting-results";
 import Link from "next/link";
-import { SCORE_MAX, TASTE_CLOCK_MAX, TASTE_CLOCKS } from "@/domain/rating";
+import {
+  SCORE_MAX,
+  TASTE_CLOCK_MAX,
+  TASTE_CLOCKS,
+  type TasteClockValues,
+} from "@/domain/rating";
 import { SystembolagetLink } from "./systembolaget-link";
 import { tasteClockLabels } from "./taste-clock-labels";
 
@@ -20,17 +25,18 @@ export function describeWine({
     .join(", ");
 }
 
-// Bara klockor som någon har fyllt i visas.
-function describeTasteClocks({ tasteClocks }: ResultsWine): string | null {
+// Bara klockor som har ett värde visas.
+function describeTasteClocks(
+  label: string,
+  values: TasteClockValues,
+): string | null {
   const parts = TASTE_CLOCKS.flatMap((clock) => {
-    const average = tasteClocks[clock];
-    return average === null
+    const value = values[clock];
+    return value === null
       ? []
-      : [`${tasteClockLabels[clock].name} ${numberFormat.format(average)}`];
+      : [`${tasteClockLabels[clock].name} ${numberFormat.format(value)}`];
   });
-  return parts.length > 0
-    ? `Smakklockor (snitt av ${TASTE_CLOCK_MAX}): ${parts.join(" · ")}`
-    : null;
+  return parts.length > 0 ? `${label}: ${parts.join(" · ")}` : null;
 }
 
 function WineRow({
@@ -43,7 +49,14 @@ function WineRow({
   href?: string;
 }) {
   const { rating } = wine;
-  const tasteClocks = describeTasteClocks(wine);
+  const tasteClocks = describeTasteClocks(
+    `Smakklockor (snitt av ${TASTE_CLOCK_MAX})`,
+    wine.tasteClocks,
+  );
+  const systembolagetClocks = describeTasteClocks(
+    `Enligt Systembolaget (av ${TASTE_CLOCK_MAX})`,
+    wine.details,
+  );
   return (
     <li
       className={`px-4 py-3 ${href ? "relative hover:bg-surface-high active:bg-surface-highest" : ""}`}
@@ -86,6 +99,9 @@ function WineRow({
       )}
       {tasteClocks && (
         <p className="text-sm text-on-surface-variant">{tasteClocks}</p>
+      )}
+      {systembolagetClocks && (
+        <p className="text-sm text-on-surface-variant">{systembolagetClocks}</p>
       )}
       {wine.details.articleNumber && (
         <p className="relative w-fit text-sm">

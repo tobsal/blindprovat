@@ -1,4 +1,5 @@
 import { and, asc, eq, gt, lt, max, sql } from "drizzle-orm";
+import { keepTasteClocksForWineType } from "@/domain/rating";
 import {
   canEditWines,
   canOpenWines,
@@ -31,6 +32,10 @@ export type WineDetails = Pick<
   | "vintage"
   | "price"
   | "articleNumber"
+  | "sweetness"
+  | "body"
+  | "astringency"
+  | "acidity"
 >;
 
 export type NewWine = WineDetails & Pick<AdminWine, "type">;
@@ -46,6 +51,11 @@ export type ParticipantWine = Pick<
 > & {
   details: WineDetails | null;
 };
+
+// Klockor som inte hör till vintypen sparas aldrig.
+function withClocksForType(wine: NewWine): NewWine {
+  return { ...wine, ...keepTasteClocksForWineType(wine, wine.type) };
+}
 
 export async function addWine(
   ownerId: string,
@@ -71,7 +81,11 @@ export async function addWine(
         .where(eq(wines.tastingId, tastingId));
       const [wine] = await tx
         .insert(wines)
-        .values({ ...details, tastingId, blindNumber: (highest ?? 0) + 1 })
+        .values({
+          ...withClocksForType(details),
+          tastingId,
+          blindNumber: (highest ?? 0) + 1,
+        })
         .returning();
       return { ok: true, wine };
     }),
@@ -117,7 +131,7 @@ export async function updateWine(
 
       const [wine] = await tx
         .update(wines)
-        .set(details)
+        .set(withClocksForType(details))
         .where(eq(wines.id, wineId))
         .returning();
       // Vinet kan ha tagits bort medan vi väntade på låset.
@@ -207,6 +221,10 @@ const detailColumns = {
   vintage: wines.vintage,
   price: wines.price,
   articleNumber: wines.articleNumber,
+  sweetness: wines.sweetness,
+  body: wines.body,
+  astringency: wines.astringency,
+  acidity: wines.acidity,
 };
 
 // Vininformationen hämtas inte ens från databasen före avslöjandet.

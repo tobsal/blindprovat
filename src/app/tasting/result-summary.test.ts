@@ -21,6 +21,9 @@ const barolo: ResultsWine = {
     vintage: 2019,
     price: 450,
     articleNumber: "262708",
+    ...noClocks,
+    body: 10,
+    astringency: 11,
   },
   rating: { rank: 1, average: 7.5, lowest: 7, highest: 8, count: 2 },
   ownScore: 8,
@@ -39,6 +42,7 @@ const plainWine: ResultsWine = {
     vintage: null,
     price: null,
     articleNumber: null,
+    ...noClocks,
   },
   ownScore: null,
 };
@@ -75,6 +79,7 @@ Plats 1 · Vin 2: Barolo Castiglione
 Vietti, Nebbiolo
 Piemonte, Italien, 2019
 Artikelnummer 262708
+Smakklockor enligt Systembolaget: Fyllighet 10 av 12, Strävhet 11 av 12
 Mitt betyg: 8 av 10
 Gruppens snitt: 7,5 av 10
 Smakklockor: Fyllighet 9 av 12, Fruktsyra 7 av 12

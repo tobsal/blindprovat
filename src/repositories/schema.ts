@@ -13,6 +13,7 @@ import {
   uniqueIndex,
   uuid,
   varchar,
+  type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 import { PARTICIPANT_NAME_MAX } from "@/domain/participant";
 import {
@@ -22,8 +23,10 @@ import {
   SCORE_MIN,
   TASTE_CLOCK_MAX,
   TASTE_CLOCK_MIN,
+  TASTE_CLOCKS,
   type AppearanceTag,
   type RatingTag,
+  type TasteClock,
 } from "@/domain/rating";
 import { TASTING_NAME_MAX, TASTING_STATUSES } from "@/domain/tasting";
 import {
@@ -42,6 +45,19 @@ export const constraintNames = {
   tastingCodeUnique: "tastings_code_key",
   participantDisplayNameUnique: "participants_tasting_id_display_name_key",
 } as const;
+
+// Konstanterna skrivs in som literaler, en CHECK kan inte ha parametrar.
+function tasteClockChecks(
+  tableName: string,
+  columns: Record<TasteClock, AnyPgColumn>,
+) {
+  return TASTE_CLOCKS.map((clock) =>
+    check(
+      `${tableName}_${clock}_range`,
+      sql`${columns[clock]} BETWEEN ${sql.raw(String(TASTE_CLOCK_MIN))} AND ${sql.raw(String(TASTE_CLOCK_MAX))}`,
+    ),
+  );
+}
 
 export const tastings = pgTable(
   "tastings",
@@ -84,9 +100,18 @@ export const wines = pgTable(
     price: integer(),
     // Systembolagets artikelnummer med förpackningssuffix. Avslöjar vinet.
     articleNumber: varchar({ length: ARTICLE_NUMBER_MAX }),
+    // Systembolagets smakklockor, som deltagarna jämför sina egna med.
+    // null betyder inte angivet eller att klockan inte hör till vintypen.
+    sweetness: smallint(),
+    body: smallint(),
+    astringency: smallint(),
+    acidity: smallint(),
     isOpen: boolean().notNull().default(false),
   },
-  (table) => [unique().on(table.tastingId, table.blindNumber)],
+  (table) => [
+    unique().on(table.tastingId, table.blindNumber),
+    ...tasteClockChecks("wines", table),
+  ],
 );
 
 export const participants = pgTable(
@@ -152,18 +177,6 @@ export const ratings = pgTable(
       "ratings_score_range",
       sql`${table.score} BETWEEN ${sql.raw(String(SCORE_MIN))} AND ${sql.raw(String(SCORE_MAX))}`,
     ),
-    ...(
-      [
-        ["sweetness", table.sweetness],
-        ["body", table.body],
-        ["astringency", table.astringency],
-        ["acidity", table.acidity],
-      ] as const
-    ).map(([name, column]) =>
-      check(
-        `ratings_${name}_range`,
-        sql`${column} BETWEEN ${sql.raw(String(TASTE_CLOCK_MIN))} AND ${sql.raw(String(TASTE_CLOCK_MAX))}`,
-      ),
-    ),
+    ...tasteClockChecks("ratings", table),
   ],
 );

@@ -2,20 +2,29 @@ import type { OwnWineRating } from "@/api/participant-tasting";
 import type { ResultsWine } from "@/api/tasting-results";
 import { tasteClockLabels } from "@/app/_components/taste-clock-labels";
 import { describeWine, numberFormat } from "@/app/_components/tasting-results";
-import { SCORE_MAX, TASTE_CLOCK_MAX, TASTE_CLOCKS } from "@/domain/rating";
+import {
+  SCORE_MAX,
+  TASTE_CLOCK_MAX,
+  TASTE_CLOCKS,
+  type TasteClockValues,
+} from "@/domain/rating";
 import { appearanceTagLabels, ratingTagLabels } from "./rating-tag-labels";
 
-function describeOwnRating({ rating }: OwnWineRating): string[] {
+function describeClocks(label: string, values: TasteClockValues): string {
   const clocks = TASTE_CLOCKS.flatMap((clock) => {
-    const value = rating[clock];
+    const value = values[clock];
     return value === null
       ? []
       : [`${tasteClockLabels[clock].name} ${value} av ${TASTE_CLOCK_MAX}`];
   });
+  return clocks.length > 0 ? `${label}: ${clocks.join(", ")}` : "";
+}
+
+function describeOwnRating({ rating }: OwnWineRating): string[] {
   const tags = rating.tags.map((tag) => ratingTagLabels[tag]);
   const appearance = rating.appearance.map((tag) => appearanceTagLabels[tag]);
   return [
-    clocks.length > 0 ? `Smakklockor: ${clocks.join(", ")}` : "",
+    describeClocks("Smakklockor", rating),
     appearance.length > 0 ? `Utseende: ${appearance.join(", ")}` : "",
     tags.length > 0 ? `Doft och smak: ${tags.join(", ")}` : "",
     rating.guess ? `Min gissning: ${rating.guess}` : "",
@@ -35,6 +44,7 @@ function summarizeWine(wine: ResultsWine, own?: OwnWineRating): string {
     [details.producer, details.grape].filter(Boolean).join(", "),
     describeWine(wine),
     details.articleNumber ? `Artikelnummer ${details.articleNumber}` : "",
+    describeClocks("Smakklockor enligt Systembolaget", details),
     `Mitt betyg: ${ownScore}`,
     `Gruppens snitt: ${average}`,
     ...(own ? describeOwnRating(own) : []),

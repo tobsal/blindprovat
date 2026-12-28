@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { buildResultsView } from "./tasting-results";
 
+const noClocks = {
+  sweetness: null,
+  body: null,
+  astringency: null,
+  acidity: null,
+};
 const details = {
   name: "Barolo",
   producer: null,
@@ -10,6 +16,7 @@ const details = {
   vintage: 2019,
   price: null,
   articleNumber: null,
+  ...noClocks,
 };
 const wines = [
   { id: "w1", blindNumber: 1, details: { ...details, name: "Ett" } },
@@ -21,12 +28,6 @@ const participants = [
   { id: "p2", displayName: "Kim" },
   { id: "p3", displayName: "Åsa" },
 ];
-const noClocks = {
-  sweetness: null,
-  body: null,
-  astringency: null,
-  acidity: null,
-};
 const ratings = [
   { wineId: "w1", participantId: "p1", score: 4, ...noClocks, body: 6 },
   { wineId: "w1", participantId: "p2", score: 6, ...noClocks, body: 9 },

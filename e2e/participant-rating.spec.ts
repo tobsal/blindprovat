@@ -1,4 +1,4 @@
-import { expect, test, type BrowserContext } from "@playwright/test";
+import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { joinTasting } from "@/repositories/participants";
 import { listOwnRatings } from "@/repositories/ratings";
 import { advanceTastingStatus } from "@/repositories/tastings";
@@ -28,6 +28,11 @@ async function joinWithCookie(
     },
   ]);
   return joined.participant;
+}
+
+// Taggdelarna är hopfällda från början.
+async function openSection(page: Page, name: string) {
+  await page.getByRole("heading", { level: 2, name }).click();
 }
 
 test("deltagaren betygsätter ett öppet vin och ser betyget i listan", async ({
@@ -61,8 +66,16 @@ test("deltagaren betygsätter ett öppet vin och ser betyget i listan", async ({
   await acidity.getByRole("button", { name: "4 av 12" }).click();
   await expect(acidity.getByText("Inget valt.")).toBeVisible();
 
+  const appearance = page.getByRole("group", { name: "Utseende" });
+  await expect(page.getByRole("button", { name: "Djupt" })).toHaveCount(0);
+  await openSection(page, "Utseende");
+  await page.getByRole("button", { name: "Djupt", exact: true }).click();
+  await expect(appearance.getByText("1 vald")).toBeVisible();
+  const tags = page.getByRole("group", { name: "Doft och smak" });
+  await openSection(page, "Doft och smak");
   await page.getByRole("button", { name: "Fruktigt" }).click();
   await page.getByRole("button", { name: "Ekfat" }).click();
+  await expect(tags.getByText("2 valda")).toBeVisible();
   await page.getByLabel("Gissning (valfritt)").fill("Pinot noir");
   await page.getByLabel("Anteckning (valfritt)").fill("Körsbär och jord.");
   await page.getByRole("button", { name: "Spara betyg" }).click();
@@ -98,9 +111,16 @@ test("deltagaren betygsätter ett öppet vin och ser betyget i listan", async ({
       .getByRole("group", { name: "Fyllighet" })
       .getByRole("button", { name: "9 av 12" }),
   ).toHaveAttribute("aria-pressed", "true");
+  // Valen syns i de hopfällda raderna även efter en omladdning.
+  await page.reload();
+  await expect(appearance.getByText("1 vald")).toBeVisible();
+  await expect(tags.getByText("2 valda")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Ekfat" })).toHaveCount(0);
   expect(await listOwnRatings(participant)).toEqual([
     expect.objectContaining({
       score: 8,
+      tags: ["fruity", "oaky"],
+      appearance: ["deep"],
       sweetness: null,
       body: 9,
       astringency: null,
@@ -239,8 +259,10 @@ test("ett fel för taggarna beskriver gruppen", async ({ context, page }) => {
   await page.getByRole("button", { name: "Spara betyg" }).click();
 
   await expect(
-    page.getByRole("group", { name: "Smak och doft" }),
+    page.getByRole("group", { name: "Doft och smak" }),
   ).toHaveAccessibleDescription(/Välj bland taggarna i listan/);
+  // Felet syns fast delen är hopfälld.
+  await expect(page.getByText("Välj bland taggarna i listan")).toBeVisible();
 });
 
 test("fokus flyttas inte till ett gammalt fel när deltagaren kommer tillbaka till vinet", async ({
@@ -495,6 +517,7 @@ test("formuläret visar ändringar som inte är sparade", async ({
 
   // En ändring efter sparning markeras, och markeringen försvinner när värdet
   // ändras tillbaka.
+  await openSection(page, "Doft och smak");
   const tag = page.getByRole("button", { name: "Ekfat" });
   await tag.click();
   await expect(unsaved).toBeVisible();

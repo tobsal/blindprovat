@@ -1,0 +1,1 @@
+ALTER TABLE "ratings" ADD COLUMN "appearance" text[] DEFAULT '{}'::text[] NOT NULL;

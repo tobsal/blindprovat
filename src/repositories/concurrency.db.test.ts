@@ -22,6 +22,7 @@ const values: RatingValues = {
   score: 7,
   note: null,
   tags: [],
+  appearance: [],
   guess: null,
   ...noTasteClocks,
 };

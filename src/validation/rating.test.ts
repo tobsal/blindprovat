@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { APPEARANCE_TAGS } from "@/domain/rating";
 import { messagesFor } from "@/test-support/messages-for";
 import { ratingInputSchema } from "./rating";
 
@@ -10,6 +11,7 @@ describe("ratingInputSchema", () => {
       score: 7,
       note: null,
       tags: [],
+      appearance: [],
       guess: null,
       sweetness: null,
       body: null,
@@ -82,15 +84,27 @@ describe("ratingInputSchema", () => {
     ).toEqual(["Gissningen får vara högst 100 tecken"]);
   });
 
-  it("godtar upp till fem taggar", () => {
-    const tags = ["fruity", "spicy", "oaky", "herbal", "mineral"];
-    expect(ratingInputSchema.parse({ ...valid, tags }).tags).toEqual(tags);
+  const eightTags = [
+    "fruity",
+    "citrus",
+    "red_berries",
+    "spicy",
+    "pepper",
+    "oaky",
+    "vanilla",
+    "leather",
+  ];
+
+  it("godtar upp till åtta taggar", () => {
+    expect(ratingInputSchema.parse({ ...valid, tags: eightTags }).tags).toEqual(
+      eightTags,
+    );
   });
 
-  it("avvisar sex taggar", () => {
-    const tags = ["fruity", "spicy", "oaky", "herbal", "mineral", "floral"];
+  it("avvisar nio taggar", () => {
+    const tags = [...eightTags, "earthy"];
     expect(messagesFor(ratingInputSchema, { ...valid, tags })).toEqual([
-      "Du kan välja högst 5 taggar",
+      "Du kan välja högst 8 taggar",
     ]);
   });
 
@@ -106,6 +120,25 @@ describe("ratingInputSchema", () => {
   it("avvisar dubbletter bland taggarna", () => {
     expect(
       messagesFor(ratingInputSchema, { ...valid, tags: ["fruity", "fruity"] }),
+    ).toEqual(["Varje tagg kan bara väljas en gång"]);
+  });
+
+  it("godtar alla utseenden samtidigt", () => {
+    const appearance = [...APPEARANCE_TAGS];
+    expect(
+      ratingInputSchema.parse({ ...valid, appearance }).appearance,
+    ).toEqual(appearance);
+  });
+
+  it("avvisar okänt utseende och dubbletter", () => {
+    expect(
+      messagesFor(ratingInputSchema, { ...valid, appearance: ["fruity"] }),
+    ).toEqual(["Välj bland taggarna i listan"]);
+    expect(
+      messagesFor(ratingInputSchema, {
+        ...valid,
+        appearance: ["deep", "deep"],
+      }),
     ).toEqual(["Varje tagg kan bara väljas en gång"]);
   });
 

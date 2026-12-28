@@ -15,6 +15,7 @@ export type RatingValues = Pick<
   | "score"
   | "note"
   | "tags"
+  | "appearance"
   | "guess"
   | "sweetness"
   | "body"
@@ -29,6 +30,7 @@ const ownRatingColumns = {
   score: ratings.score,
   note: ratings.note,
   tags: ratings.tags,
+  appearance: ratings.appearance,
   guess: ratings.guess,
   sweetness: ratings.sweetness,
   body: ratings.body,
@@ -36,7 +38,8 @@ const ownRatingColumns = {
   acidity: ratings.acidity,
 };
 
-// Betyg och smakklockor för resultatet, utan anteckningar och gissningar.
+// Betyg och smakklockor för resultatet, utan anteckningar, taggar,
+// utseende och gissningar.
 const resultRatingColumns = {
   wineId: ratings.wineId,
   participantId: ratings.participantId,

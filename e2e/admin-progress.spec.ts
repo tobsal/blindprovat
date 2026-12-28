@@ -39,6 +39,7 @@ test("admin ser deltagare och betyg per vin uppdateras utan omladdning", async (
     score: 7,
     note: null,
     tags: [],
+    appearance: [],
     guess: null,
     ...noTasteClocks,
   });

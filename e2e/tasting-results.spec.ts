@@ -20,6 +20,7 @@ test.afterAll(() => owners.cleanUp());
 const noText: Omit<RatingValues, "score"> = {
   note: null,
   tags: [],
+  appearance: [],
   guess: null,
   ...noTasteClocks,
 };

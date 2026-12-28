@@ -2,10 +2,17 @@ import { describe, expect, it } from "vitest";
 import {
   hasUnsavedRatingChanges,
   keepTasteClocksForWineType,
+  RATING_TAGS,
   tasteClocksForWineType,
   TASTE_CLOCKS,
   type RatingDraft,
 } from "./rating";
+
+describe("RATING_TAGS", () => {
+  it("har varje tagg i bara en grupp", () => {
+    expect(new Set(RATING_TAGS).size).toBe(RATING_TAGS.length);
+  });
+});
 
 describe("tasteClocksForWineType", () => {
   it("ger fyllighet, strävhet och fruktsyra för rött", () => {
@@ -59,6 +66,7 @@ describe("hasUnsavedRatingChanges", () => {
     score: 7,
     note: "Körsbär\r\noch jord.",
     tags: ["fruity", "oaky"],
+    appearance: ["deep", "clear"],
     guess: null,
     sweetness: null,
     body: 9,
@@ -75,6 +83,7 @@ describe("hasUnsavedRatingChanges", () => {
       hasUnsavedRatingChanges(saved, {
         ...saved,
         tags: ["oaky", "fruity"],
+        appearance: ["clear", "deep"],
         note: " Körsbär\noch jord. ",
         guess: "  ",
       }),
@@ -86,6 +95,8 @@ describe("hasUnsavedRatingChanges", () => {
     ["en smakklocka", { body: null }],
     ["en tillagd tagg", { tags: ["fruity", "oaky", "spicy"] }],
     ["en utbytt tagg", { tags: ["fruity", "spicy"] }],
+    ["ett tillagt utseende", { appearance: ["deep", "clear", "mature"] }],
+    ["ett utbytt utseende", { appearance: ["deep", "cloudy"] }],
     ["anteckningen", { note: "Körsbär." }],
     ["gissningen", { guess: "Pinot noir" }],
   ])("ser en ändring av %s", (_field, change) => {

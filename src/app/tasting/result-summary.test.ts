@@ -49,6 +49,7 @@ const fullRating: OwnWineRating = {
     score: 8,
     note: "Mörka körsbär",
     tags: ["fruity", "oaky"],
+    appearance: ["deep", "clear"],
     guess: "Chianti",
     ...noClocks,
     body: 9,
@@ -77,7 +78,8 @@ Artikelnummer 262708
 Mitt betyg: 8 av 10
 Gruppens snitt: 7,5 av 10
 Smakklockor: Fyllighet 9 av 12, Fruktsyra 7 av 12
-Smak och doft: Fruktigt, Ekfat
+Utseende: Djupt, Klart
+Doft och smak: Fruktigt, Ekfat
 Min gissning: Chianti
 Min anteckning: Mörka körsbär`,
     );
@@ -86,7 +88,14 @@ Min anteckning: Mörka körsbär`,
   it("utelämnar fält utan värde", () => {
     const own: OwnWineRating = {
       blindNumber: 1,
-      rating: { score: 5, note: null, tags: [], guess: null, ...noClocks },
+      rating: {
+        score: 5,
+        note: null,
+        tags: [],
+        appearance: [],
+        guess: null,
+        ...noClocks,
+      },
     };
     expect(summarize(plainWine, [own])).toBe(
       `Höstens Barolo

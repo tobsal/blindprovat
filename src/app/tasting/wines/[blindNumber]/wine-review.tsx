@@ -3,7 +3,7 @@ import type { ParticipantWineDetail } from "@/api/participant-wine";
 import { tasteClockLabels } from "@/app/_components/taste-clock-labels";
 import { describeWine } from "@/app/_components/tasting-results";
 import { SCORE_MAX, TASTE_CLOCK_MAX, TASTE_CLOCKS } from "@/domain/rating";
-import { ratingTagLabels } from "../../rating-tag-labels";
+import { appearanceTagLabels, ratingTagLabels } from "../../rating-tag-labels";
 
 type Props = Pick<ParticipantWineDetail, "blindNumber" | "rating"> & {
   details: NonNullable<ParticipantWineDetail["details"]>;
@@ -34,9 +34,17 @@ function OwnRating({ rating }: Pick<Props, "rating">) {
       {clocks.length > 0 && (
         <Field label="Smakklockor" value={clocks.join("\n")} />
       )}
+      {rating.appearance.length > 0 && (
+        <Field
+          label="Utseende"
+          value={rating.appearance
+            .map((tag) => appearanceTagLabels[tag])
+            .join(", ")}
+        />
+      )}
       {rating.tags.length > 0 && (
         <Field
-          label="Smak och doft"
+          label="Doft och smak"
           value={rating.tags.map((tag) => ratingTagLabels[tag]).join(", ")}
         />
       )}

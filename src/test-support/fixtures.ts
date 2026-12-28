@@ -40,11 +40,12 @@ export function createTestOwners() {
       ownerIds.push(ownerId);
       return ownerId;
     },
+    // Anslutningen stängs inte här. Playwright kör flera testfiler i samma
+    // worker och de delar `db`. Den försvinner när testprocessen avslutas.
     async cleanUp(): Promise<void> {
       if (ownerIds.length > 0) {
         await db.delete(tastings).where(inArray(tastings.ownerId, ownerIds));
       }
-      await db.$client.end();
     },
   };
 }

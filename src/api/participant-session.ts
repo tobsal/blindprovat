@@ -41,6 +41,9 @@ export const getParticipant = cache(
 // layout skyddar inte server actions.
 export async function requireParticipant(): Promise<SessionParticipant> {
   const participant = await getParticipant();
-  if (!participant) redirect("/");
+  // Startsidan förklarar varför. Borttagen provning, utgången session och
+  // ingen session alls ger samma svar, så att det inte avslöjar om en provning
+  // finns (princip 14).
+  if (!participant) redirect("/?session=ended");
   return participant;
 }

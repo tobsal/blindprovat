@@ -8,6 +8,9 @@ test.afterAll(() => owners.cleanUp());
 const unknownCodeMessage =
   "Vi hittar ingen provning med den koden. Kontrollera koden eller fråga den som håller i provningen.";
 
+const sessionEndedMessage =
+  "Provningen är borttagen, eller så har din session gått ut.";
+
 test("deltagare går med via kod och landar i provningen", async ({ page }) => {
   const { tasting } = await createLiveTasting(owners);
   await page.goto("/");
@@ -108,7 +111,7 @@ test("upptaget namn ger ett fel vid namnfältet", async ({ page }) => {
   await page.getByRole("button", { name: "Gå med" }).click();
 
   await expect(
-    page.getByText("Det namnet används redan i provningen. Välj ett annat."),
+    page.getByText("Det namnet används redan. Har du redan gått med?"),
   ).toBeVisible();
   await expect(page.getByLabel("Ditt namn")).toBeFocused();
   await expect(page.getByLabel("Provningskod")).toHaveValue(tasting.code);
@@ -118,6 +121,36 @@ test("utan session skickas besökaren från provningen till startsidan", async (
   page,
 }) => {
   await page.goto("/tasting");
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/\?session=ended$/);
+  await expect(page.getByText(sessionEndedMessage)).toBeVisible();
   await expect(page.getByLabel("Provningskod")).toBeVisible();
+});
+
+test("en ogiltig session förklaras på startsidan", async ({
+  context,
+  page,
+}) => {
+  // Rätt format, men ingen deltagare har token.
+  await context.addCookies([
+    {
+      name: "participant_session",
+      value: "a".repeat(43),
+      url: "http://localhost:3000",
+      httpOnly: true,
+      sameSite: "Lax",
+    },
+  ]);
+  await page.goto("/tasting");
+  await expect(page).toHaveURL(/\/\?session=ended$/);
+  await expect(page.getByText(sessionEndedMessage)).toBeVisible();
+});
+
+test("startsidan visar ingen förklaring vid ett vanligt besök", async ({
+  page,
+}) => {
+  for (const url of ["/", "/?session=annat"]) {
+    await page.goto(url);
+    await expect(page.getByLabel("Provningskod")).toBeVisible();
+    await expect(page.getByText(sessionEndedMessage)).toHaveCount(0);
+  }
 });

@@ -69,7 +69,11 @@ test("deltagaren ser resultatet med smeknamn och eget betyg när provningen avsl
     "Kunde inte gå med",
   );
   await saveRating(participant, openWineId, { ...noText, score: 8 });
-  await saveRating(lisa.participant, openWineId, { ...noText, score: 6 });
+  await saveRating(lisa.participant, openWineId, {
+    ...noText,
+    score: 6,
+    note: "Mörka körsbär",
+  });
   await context.addCookies([
     {
       name: "participant_session",
@@ -85,6 +89,12 @@ test("deltagaren ser resultatet med smeknamn och eget betyg när provningen avsl
   await expect(page.getByText("Barolo Castiglione")).toHaveCount(0);
   await expect(page.locator("body")).not.toContainText("262708");
   await expect(page.getByRole("heading", { name: "Resultat" })).toHaveCount(0);
+
+  // Inte heller vinsidan visar vinets uppgifter före avslöjandet.
+  await page.goto("/tasting/wines/1");
+  await expect(page.getByRole("button", { name: "Spara betyg" })).toBeVisible();
+  await expect(page.locator("body")).not.toContainText("Barolo Castiglione");
+  await page.goto("/tasting");
 
   await advanceTastingStatus(ownerId, tasting.id, "live");
 
@@ -108,4 +118,18 @@ test("deltagaren ser resultatet med smeknamn och eget betyg när provningen avsl
   await expect(results).toContainText("Kim");
   // Andras enskilda poäng visas inte, bara gruppens sammanställning.
   await expect(results).not.toContainText("Ditt betyg: 8");
+
+  // Det egna betyget med anteckningen nås från vinet i resultatet.
+  await results.getByRole("link", { name: "Barolo Castiglione" }).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Barolo Castiglione" }),
+  ).toBeVisible();
+  await expect(page.getByText("6 av 10", { exact: true })).toBeVisible();
+  await expect(page.getByText("Mörka körsbär")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Spara betyg" })).toHaveCount(
+    0,
+  );
+
+  await page.getByRole("link", { name: "Tillbaka till resultatet" }).click();
+  await expect(results).toBeVisible();
 });

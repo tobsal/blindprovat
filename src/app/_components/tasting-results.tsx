@@ -3,6 +3,7 @@ import type {
   ResultsView,
   ResultsWine,
 } from "@/api/tasting-results";
+import Link from "next/link";
 import { SCORE_MAX, TASTE_CLOCK_MAX, TASTE_CLOCKS } from "@/domain/rating";
 import { SystembolagetLink } from "./systembolaget-link";
 import { tasteClockLabels } from "./taste-clock-labels";
@@ -11,7 +12,9 @@ const numberFormat = new Intl.NumberFormat("sv-SE", {
   maximumFractionDigits: 1,
 });
 
-function describeWine({ details }: ResultsWine): string {
+export function describeWine({
+  details,
+}: Pick<ResultsWine, "details">): string {
   return [details.region, details.country, details.vintage ?? "Årgångslöst"]
     .filter(Boolean)
     .join(", ");
@@ -30,19 +33,30 @@ function describeTasteClocks({ tasteClocks }: ResultsWine): string | null {
     : null;
 }
 
-function WineRow({ wine }: { wine: ResultsWine }) {
+function WineRow({ wine, href }: { wine: ResultsWine; href?: string }) {
   const { rating } = wine;
   const tasteClocks = describeTasteClocks(wine);
   return (
-    <li className="px-4 py-3">
+    <li
+      className={`px-4 py-3 ${href ? "relative hover:bg-surface-high active:bg-surface-highest" : ""}`}
+    >
       <p className="text-sm text-on-surface-variant">
         {rating ? `Plats ${rating.rank}` : "Ingen placering"} · Vin{" "}
         {wine.blindNumber}
       </p>
-      <p className="text-base font-medium">{wine.details.name}</p>
+      <p className="text-base font-medium">
+        {href ? (
+          // after-elementet gör hela raden klickbar utan att länkar nästlas.
+          <Link href={href} className="underline after:absolute after:inset-0">
+            {wine.details.name}
+          </Link>
+        ) : (
+          wine.details.name
+        )}
+      </p>
       <p className="text-sm text-on-surface-variant">{describeWine(wine)}</p>
       {wine.details.articleNumber && (
-        <p className="text-sm">
+        <p className="relative w-fit text-sm">
           <SystembolagetLink articleNumber={wine.details.articleNumber} />
         </p>
       )}
@@ -85,7 +99,15 @@ function ParticipantRow({ participant }: { participant: ResultsParticipant }) {
 const listClass =
   "mt-2 divide-y divide-outline-variant overflow-hidden rounded-2xl bg-surface-low";
 
-export function TastingResults({ results }: { results: ResultsView }) {
+// linkOwnWines gör de viner man själv har betygsatt klickbara. Bara för
+// deltagare, eftersom länken går till deltagarens vinsida.
+export function TastingResults({
+  results,
+  linkOwnWines = false,
+}: {
+  results: ResultsView;
+  linkOwnWines?: boolean;
+}) {
   const hasRatings = results.wines.some((wine) => wine.rating !== null);
   if (!hasRatings) return <p>Inga betyg lämnades i provningen.</p>;
 
@@ -97,7 +119,15 @@ export function TastingResults({ results }: { results: ResultsView }) {
         </h3>
         <ol className={listClass}>
           {results.wines.map((wine) => (
-            <WineRow key={wine.blindNumber} wine={wine} />
+            <WineRow
+              key={wine.blindNumber}
+              wine={wine}
+              href={
+                linkOwnWines && wine.ownScore !== null
+                  ? `/tasting/wines/${wine.blindNumber}`
+                  : undefined
+              }
+            />
           ))}
         </ol>
       </section>

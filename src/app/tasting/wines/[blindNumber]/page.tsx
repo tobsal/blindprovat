@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { getParticipantWine } from "@/api/participant-wine";
 import { LoadingStatus } from "@/app/_components/loading-status";
 import { LiveWineRating } from "./live-wine-rating";
+import { WineReview } from "./wine-review";
 
 async function WineRating({
   params,
@@ -10,6 +11,17 @@ async function WineRating({
 }) {
   const { blindNumber } = await params;
   const wine = await getParticipantWine(blindNumber);
+
+  // Efter avslöjandet går inget att ändra, så betyget visas som text.
+  if (wine.details) {
+    return (
+      <WineReview
+        blindNumber={wine.blindNumber}
+        details={wine.details}
+        rating={wine.rating}
+      />
+    );
+  }
 
   return (
     <LiveWineRating

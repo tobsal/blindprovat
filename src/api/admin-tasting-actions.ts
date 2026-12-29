@@ -13,11 +13,16 @@ import {
 import {
   addWine,
   deleteWine,
+  moveWine,
   setWineOpen,
   updateWine,
 } from "@/repositories/wines";
 import { tastingIdSchema, tastingInputSchema } from "@/validation/tasting";
-import { wineFormSchema, wineIdSchema } from "@/validation/wine";
+import {
+  wineFormSchema,
+  wineIdSchema,
+  wineMoveDirectionSchema,
+} from "@/validation/wine";
 import { requireAdminOwnerId } from "./admin-session";
 import { getMyTastingProgress, type TastingProgress } from "./admin-tastings";
 import {
@@ -256,6 +261,32 @@ export async function deleteWineAction(
   return {
     message: `Vin ${blindNumber} är borttaget. Vinerna efter har fått nya nummer.`,
   };
+}
+
+export async function moveWineAction(
+  rawWineId: string,
+  rawDirection: unknown,
+): Promise<StatusFormState> {
+  const ownerId = await requireAdminOwnerId();
+  const wineId = wineIdSchema.safeParse(rawWineId);
+  const direction = wineMoveDirectionSchema.safeParse(rawDirection);
+  if (!wineId.success || !direction.success) {
+    return { formError: adminWineNotFoundMessage };
+  }
+
+  const result = await moveWine(ownerId, wineId.data, direction.data);
+  if (!result.ok) {
+    return {
+      formError: messageForWineError(
+        result.error,
+        "Viner kan bara flyttas innan provningen har startat.",
+      ),
+    };
+  }
+
+  const { name, blindNumber, tastingId } = result.wine;
+  revalidatePath(`/admin/tastings/${tastingId}`);
+  return { message: `${name} är nu Vin ${blindNumber}.` };
 }
 
 // Det enkla läsanrop som adminsidan pollar (princip 8). Sidan renderas inte

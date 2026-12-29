@@ -164,7 +164,7 @@ Välj en tidigare deploy i Vercel och använd Instant Rollback (eller Promote to
 
 - **Alla med ett GitHub-konto kan bli admin.** Det finns ingen lista över tillåtna konton, se [Vem som kan logga in som admin](#vem-som-kan-logga-in-som-admin).
 - **Ingen hastighetsbegränsning.** Varken admininloggning eller anslutning med kod är skyddade mot upprepade försök. Provningskoden är 10 slumpade tecken (ca 50 bitar) och går inte att gissa fram i praktiken, men massförsök stoppas inte.
-- **Viner kan bara läggas till, ändras och tas bort medan provningen förbereds.** När provningen är igång går det inte att rätta ett vin, så kontrollera uppgifterna före start.
+- **Viner kan bara läggas till, ändras, flyttas och tas bort medan provningen förbereds.** När provningen är igång går det inte att rätta ett vin, så kontrollera uppgifterna före start.
 - **Systembolagets smakklockor fylls i för hand.** Systembolaget delar inte produktdata i sina öppna API:er. Värdena är valfria och visas för deltagarna först efter avslöjandet.
 - **Statusen går bara framåt.** En startad provning kan inte återgå till förberedelse och en avslöjad provning kan inte öppnas igen. Det går inte heller att gå med i en avslöjad provning.
 - **Deltagare har inget konto.** Sessionen gäller i 7 dagar och bara för en provning. Rensar deltagaren cookies eller byter enhet kommer hen inte åt sina betyg igen.

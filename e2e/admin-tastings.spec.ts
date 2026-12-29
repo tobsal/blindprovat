@@ -293,6 +293,65 @@ test("admin ändrar och tar bort viner innan provningen startar", async ({
   ).toHaveCount(0);
 });
 
+test("admin ändrar ordning på vinerna innan provningen startar", async ({
+  context,
+  page,
+}) => {
+  await logInAsAdmin(context, owners.createOwnerId());
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto("/admin/tastings/new");
+  await page.getByLabel("Namn på provningen").fill("Ändra ordning");
+  await page.getByRole("button", { name: "Skapa provning" }).click();
+  const rows = page.getByRole("listitem");
+  const moveButtons = page.getByRole("button", { name: /^Flytta/ });
+  for (const name of ["Barolo", "Chianti", "Rioja"]) {
+    const addForm = await openAddWineForm(page);
+    await addForm.getByLabel("Namn", { exact: true }).fill(name);
+    await addForm.getByLabel("Rött", { exact: true }).check();
+    await addForm.getByRole("button", { name: "Spara" }).click();
+    await expect(rows.getByText(name)).toBeVisible();
+    // Ett ensamt vin har ingenstans att flyttas.
+    if (name === "Barolo") await expect(moveButtons).toHaveCount(0);
+  }
+  await expect(moveButtons).toHaveCount(6);
+  const hasHorizontalScroll = await page.evaluate(
+    () =>
+      document.documentElement.scrollWidth >
+      document.documentElement.clientWidth,
+  );
+  expect(hasHorizontalScroll).toBe(false);
+
+  // Fokus följer med vinet, så samma knapp går att trycka flera gånger.
+  await page.getByRole("button", { name: "Flytta upp Vin 3" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(toast(page, "Rioja är nu Vin 2.")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Flytta upp Vin 2" }),
+  ).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(toast(page, "Rioja är nu Vin 1.")).toBeVisible();
+  const upFirst = page.getByRole("button", { name: "Flytta upp Vin 1" });
+  await expect(upFirst).toBeFocused();
+  await expect(upFirst).toHaveAttribute("aria-disabled", "true");
+
+  const down = page.getByRole("button", { name: "Flytta ner Vin 2" });
+  await down.focus();
+  await page.keyboard.press("Enter");
+  await expect(toast(page, "Barolo är nu Vin 3.")).toBeVisible();
+  const downLast = page.getByRole("button", { name: "Flytta ner Vin 3" });
+  await expect(downLast).toBeFocused();
+  await expect(downLast).toHaveAttribute("aria-disabled", "true");
+
+  const newOrder = ["Vin 1 – Rioja", "Vin 2 – Chianti", "Vin 3 – Barolo"];
+  await expect(rows).toContainText(newOrder);
+  await page.reload();
+  await expect(rows).toContainText(newOrder);
+
+  await page.getByRole("button", { name: "Starta provningen" }).click();
+  await expect(page.getByText("Status: Pågår")).toBeVisible();
+  await expect(moveButtons).toHaveCount(0);
+});
+
 test("admin fyller i Systembolagets smakklockor och ser dem i resultatet", async ({
   context,
   page,

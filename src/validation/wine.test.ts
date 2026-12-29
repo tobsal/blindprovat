@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { messagesFor } from "@/test-support/messages-for";
-import { wineFormSchema, wineIdSchema, wineInputSchema } from "./wine";
+import {
+  wineFormSchema,
+  wineIdSchema,
+  wineInputSchema,
+  wineMoveDirectionSchema,
+} from "./wine";
 
 const valid = { name: "Barolo", type: "red" };
 
@@ -212,6 +217,15 @@ describe("wineFormSchema", () => {
     expect(messagesFor(wineFormSchema, { ...valid, name: "  " })).toEqual([
       "Ange vinets namn",
     ]);
+  });
+});
+
+describe("wineMoveDirectionSchema", () => {
+  it("godtar upp och ner och nekar annat", () => {
+    expect(wineMoveDirectionSchema.safeParse("up").success).toBe(true);
+    expect(wineMoveDirectionSchema.safeParse("down").success).toBe(true);
+    expect(wineMoveDirectionSchema.safeParse("left").success).toBe(false);
+    expect(wineMoveDirectionSchema.safeParse(null).success).toBe(false);
   });
 });
 

@@ -5,6 +5,7 @@ import {
   PRICE_MIN,
   VINTAGE_MIN,
   WINE_DETAIL_MAX,
+  WINE_MOVE_DIRECTIONS,
   WINE_NAME_MAX,
   WINE_TYPES,
 } from "@/domain/wine";
@@ -110,3 +111,5 @@ export const blindNumberSchema = z
 // Vinets id kommer från admins formulär. Ett ogiltigt id ska ge "hittades
 // inte", inte ett databasfel.
 export const wineIdSchema = z.uuid();
+
+export const wineMoveDirectionSchema = z.enum(WINE_MOVE_DIRECTIONS);

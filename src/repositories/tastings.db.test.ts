@@ -26,6 +26,7 @@ import {
   addWine,
   deleteWine,
   listWinesForParticipant,
+  moveWine,
   setWineOpen,
   updateWine,
 } from "./wines";
@@ -316,6 +317,102 @@ describe("viner", () => {
     expect(
       loaded?.wines.map(({ blindNumber, name }) => [blindNumber, name]),
     ).toEqual([[1, "Tre"]]);
+  });
+
+  async function createTastingWithWines(names: string[]) {
+    const ownerId = owners.createOwnerId();
+    const tasting = await createTasting(ownerId, { name: "Flytta" });
+    const wineIds: string[] = [];
+    for (const name of names) {
+      const { wine } = unwrap(
+        await addWine(ownerId, tasting.id, { ...sampleWine, name }),
+        "Kunde inte lägga till vin",
+      );
+      wineIds.push(wine.id);
+    }
+    async function order() {
+      const loaded = await getTastingForOwner(ownerId, tasting.id);
+      return loaded?.wines.map(({ blindNumber, name }) => [blindNumber, name]);
+    }
+    return { ownerId, tasting, wineIds, order };
+  }
+
+  it("flyttar ett vin upp och ner och byter nummer med grannen", async () => {
+    const { ownerId, wineIds, order } = await createTastingWithWines([
+      "Ett",
+      "Två",
+      "Tre",
+    ]);
+
+    const up = await moveWine(ownerId, wineIds[2], "up");
+    expect(up.ok && up.wine.blindNumber).toBe(2);
+    expect(await order()).toEqual([
+      [1, "Ett"],
+      [2, "Tre"],
+      [3, "Två"],
+    ]);
+
+    const down = await moveWine(ownerId, wineIds[0], "down");
+    expect(down.ok && down.wine.blindNumber).toBe(2);
+    expect(await order()).toEqual([
+      [1, "Tre"],
+      [2, "Ett"],
+      [3, "Två"],
+    ]);
+  });
+
+  it("ändrar inget när vinet redan ligger ytterst", async () => {
+    const { ownerId, wineIds, order } = await createTastingWithWines([
+      "Ett",
+      "Två",
+    ]);
+
+    const first = await moveWine(ownerId, wineIds[0], "up");
+    expect(first.ok && first.wine.blindNumber).toBe(1);
+    const last = await moveWine(ownerId, wineIds[1], "down");
+    expect(last.ok && last.wine.blindNumber).toBe(2);
+    expect(await order()).toEqual([
+      [1, "Ett"],
+      [2, "Två"],
+    ]);
+  });
+
+  it("flyttar bara egna viner och bara i draft", async () => {
+    const { ownerId, tasting, wineIds, order } = await createTastingWithWines([
+      "Ett",
+      "Två",
+    ]);
+
+    expect(await moveWine(owners.createOwnerId(), wineIds[0], "down")).toEqual({
+      ok: false,
+      error: "not_found",
+    });
+    await advanceTastingStatus(ownerId, tasting.id, "draft");
+    expect(await moveWine(ownerId, wineIds[0], "down")).toEqual({
+      ok: false,
+      error: "invalid_state",
+    });
+    expect(await order()).toEqual([
+      [1, "Ett"],
+      [2, "Två"],
+    ]);
+  });
+
+  it("behåller numren utan luckor när två viner flyttas samtidigt", async () => {
+    const { ownerId, wineIds, order } = await createTastingWithWines([
+      "Ett",
+      "Två",
+      "Tre",
+    ]);
+
+    const results = await Promise.all([
+      moveWine(ownerId, wineIds[0], "down"),
+      moveWine(ownerId, wineIds[2], "up"),
+    ]);
+    expect(results.map((result) => result.ok)).toEqual([true, true]);
+    expect((await order())?.map(([blindNumber]) => blindNumber)).toEqual([
+      1, 2, 3,
+    ]);
   });
 
   it("tar inte bort viner när provningen har startat", async () => {

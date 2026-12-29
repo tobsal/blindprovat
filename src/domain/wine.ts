@@ -12,6 +12,11 @@ export const WINE_TYPES = ["red", "white", "rose", "sparkling"] as const;
 
 export type WineType = (typeof WINE_TYPES)[number];
 
+// Åt vilket håll ett vin flyttas i ordningen. "up" ger ett lägre blindnummer.
+export const WINE_MOVE_DIRECTIONS = ["up", "down"] as const;
+
+export type WineMoveDirection = (typeof WINE_MOVE_DIRECTIONS)[number];
+
 // Systembolagets artikelnummer med förpackningssuffix, till exempel 262708
 // (artikel 2627, förpackning 08). Det lagras som text så att formatet
 // behålls som det är.

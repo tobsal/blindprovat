@@ -6,6 +6,7 @@ import {
   canRateWines,
   canRevealWineDetails,
 } from "@/domain/tasting";
+import type { WineMoveDirection } from "@/domain/wine";
 import { db, type Db } from "./db";
 import { withSafeErrors } from "./errors";
 import { tastingOwnedBy } from "./ownership";
@@ -176,6 +177,53 @@ export async function deleteWine(
         .set({ blindNumber: sql`-${wines.blindNumber}` })
         .where(and(eq(wines.tastingId, tasting.id), lt(wines.blindNumber, 0)));
       return { ok: true, wine };
+    }),
+  );
+}
+
+// Vinet byter blindnummer med grannen. Den unika regeln på (provning,
+// blindnummer) prövas rad för rad, så vinet flyttas via ett negativt tal.
+// Ligger vinet redan ytterst ändras inget: sidan kan vara inaktuell eller
+// knappen tryckt flera gånger i rad.
+export async function moveWine(
+  ownerId: string,
+  wineId: string,
+  direction: WineMoveDirection,
+): Promise<RepositoryResult<{ wine: AdminWine }>> {
+  return withSafeErrors("moveWine", () =>
+    db.transaction(async (tx) => {
+      const tasting = await lockTastingOfWine(tx, ownerId, wineId);
+      if (!tasting) return { ok: false, error: "not_found" };
+      if (!canEditWines(tasting.status)) {
+        return { ok: false, error: "invalid_state" };
+      }
+
+      const [wine] = await tx.select().from(wines).where(eq(wines.id, wineId));
+      // Vinet kan ha tagits bort medan vi väntade på låset.
+      if (!wine) return { ok: false, error: "not_found" };
+
+      const from = wine.blindNumber;
+      const to = direction === "up" ? from - 1 : from + 1;
+      const [neighbor] = await tx
+        .select({ id: wines.id })
+        .from(wines)
+        .where(and(eq(wines.tastingId, tasting.id), eq(wines.blindNumber, to)));
+      if (!neighbor) return { ok: true, wine };
+
+      await tx
+        .update(wines)
+        .set({ blindNumber: -to })
+        .where(eq(wines.id, wineId));
+      await tx
+        .update(wines)
+        .set({ blindNumber: from })
+        .where(eq(wines.id, neighbor.id));
+      const [moved] = await tx
+        .update(wines)
+        .set({ blindNumber: to })
+        .where(eq(wines.id, wineId))
+        .returning();
+      return { ok: true, wine: moved };
     }),
   );
 }

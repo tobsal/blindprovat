@@ -23,7 +23,7 @@ export function canAdvanceTasting(
   return nextTastingStatus(status) !== null;
 }
 
-// Viner läggs till, ändras och tas bort bara medan provningen förbereds.
+// Viner läggs till, ändras, flyttas och tas bort bara medan provningen förbereds.
 // Då finns inga betyg, så blindnumren kan numreras om utan att något tappas.
 export function canEditWines(status: TastingStatus): boolean {
   return status === "draft";

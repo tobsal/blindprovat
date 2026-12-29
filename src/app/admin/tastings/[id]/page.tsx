@@ -25,6 +25,7 @@ import { DeleteTastingButton } from "./delete-tasting-button";
 import { DeleteWineButton } from "./delete-wine-button";
 import { EditWine } from "./edit-wine";
 import { JoinAddress } from "./join-address";
+import { MoveWineButtons } from "./move-wine-buttons";
 import { ScoreVisibilityToggle } from "./score-visibility-toggle";
 import {
   Participants,
@@ -160,6 +161,13 @@ async function TastingDetails({ params }: { params: Promise<{ id: string }> }) {
                         wineId={wine.id}
                         blindNumber={wine.blindNumber}
                       />
+                      {tasting.wines.length > 1 && (
+                        <MoveWineButtons
+                          wineId={wine.id}
+                          blindNumber={wine.blindNumber}
+                          wineCount={tasting.wines.length}
+                        />
+                      )}
                     </EditWine>
                   </div>
                 )}
@@ -171,8 +179,8 @@ async function TastingDetails({ params }: { params: Promise<{ id: string }> }) {
           <AddWine tastingId={tasting.id} />
         ) : (
           <p className="mt-4">
-            Viner kan bara läggas till, ändras och tas bort innan provningen
-            startar.
+            Viner kan bara läggas till, ändras, flyttas och tas bort innan
+            provningen startar.
           </p>
         )}
       </section>

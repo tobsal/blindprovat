@@ -106,6 +106,15 @@ E2E-testerna kräver `DATABASE_URL` och `AUTH_SECRET` i `.env.local` och en migr
 npx playwright install chromium
 ```
 
+### Felet "failed to find the current suite" på Windows
+
+Om alla Vitest-tester faller med `Vitest failed to find the current suite` har terminalen troligen öppnats med liten enhetsbokstav i sökvägen (`d:\` i stället för `D:\`). Det kan hända i till exempel Git Bash. Gå till mappen med stor bokstav och kör igen, till exempel i PowerShell:
+
+```powershell
+cd D:\source\blindprovat
+npm test
+```
+
 ## Anslutningssträng till databasen
 
 `npm run dev`, `npm run build`, `npm run db:generate`, `npm run db:migrate`, `npm run test:db` och `npm run test:e2e` läser `DATABASE_URL` från `.env.local`.
